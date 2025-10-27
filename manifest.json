@@ -1,0 +1,19 @@
+{
+  "manifest_version": 3,
+  "name": "A11y Toolbox Modified",
+  "description": "Check WCAG 2.2 AA accessibility issues in content. Review issues, images, alt text, more.",
+  "version": "1.0",
+  "permissions": [
+    "scripting",
+    "activeTab"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_icon": {
+      "128": "icons/icon128.png"
+    }
+  },
+  "icons": {
+    "128": "icons/icon128.png"
+  }
+}

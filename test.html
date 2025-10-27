@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Page for A11y Toolbox</title>
+</head>
+<body>
+    <header>
+        <h1>Test Page</h1>
+    </header>
+    <main>
+        <h2>Content Issues to Test</h2>
+        
+        <!-- Test case: Ambiguous link text -->
+        <p>You can <a href="#somewhere">click here</a> to learn more.</p>
+        
+        <!-- Test case: Empty link -->
+        <p>This is an <a href="#empty"></a> empty link.</p>
+        
+        <!-- Test case: Form without label -->
+        <form>
+            <input type="text" placeholder="Enter your name">
+            <select>
+                <option>Choose option</option>
+            </select>
+        </form>
+        
+        <!-- Test case: Table without headers -->
+        <table>
+            <tr>
+                <td>Data 1</td>
+                <td>Data 2</td>
+            </tr>
+            <tr>
+                <td>Data 3</td>
+                <td>Data 4</td>
+            </tr>
+        </table>
+        
+        <!-- Test case: Empty heading -->
+        <h3></h3>
+        
+        <!-- Test case: List without li elements -->
+        <ul>
+            <div>Not a list item</div>
+        </ul>
+        
+        <!-- Test case: Images for alt text testing -->
+        <img src="https://via.placeholder.com/150" alt="Test image with alt text">
+        <img src="https://via.placeholder.com/150">
+        <img src="https://via.placeholder.com/150" alt="">
+        
+    </main>
+</body>
+</html>

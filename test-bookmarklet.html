@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Bookmarklet</title>
+</head>
+<body>
+    <h1>Bookmarklet Test</h1>
+    
+    <!-- Simple working bookmarklet for testing -->
+    <p>Drag this simple bookmarklet to your toolbar first to test if bookmarklets work in your browser:</p>
+    <a href="javascript:alert('Bookmarklets work!');" style="background: blue; color: white; padding: 10px; text-decoration: none; border-radius: 4px;">Test Alert</a>
+    
+    <hr>
+    
+    <!-- Our A11y bookmarklet -->
+    <p>If the test above works, drag this A11y Toolbox bookmarklet:</p>
+    <a href="javascript:(function(){var d=document;if(d.getElementById('a11y-panel')){alert('Already loaded!');return;}var s=d.createElement('div');s.id='a11y-panel';s.style.cssText='position:fixed;top:20px;right:20px;z-index:99999;background:white;border:3px solid #00214d;border-radius:8px;padding:20px;width:280px;font-family:Arial,sans-serif;box-shadow:0 4px 20px rgba(0,0,0,0.3)';s.innerHTML='<h3 style=\"margin:0 0 15px 0;color:#00214d\">🔍 A11y Toolbox</h3><button onclick=\"document.getElementById(\'a11y-panel\').remove()\" style=\"position:absolute;top:10px;right:10px;background:#dc3545;color:white;border:none;padding:5px 8px;cursor:pointer;border-radius:3px\">×</button><div style=\"display:grid;gap:8px\"><button onclick=\"findIssues()\" style=\"background:#00214d;color:white;border:none;padding:10px;border-radius:4px;cursor:pointer\">Find Issues</button><button onclick=\"checkImages()\" style=\"background:#00214d;color:white;border:none;padding:10px;border-radius:4px;cursor:pointer\">Check Images</button><button onclick=\"clearAll()\" style=\"background:#ba5803;color:white;border:none;padding:10px;border-radius:4px;cursor:pointer\">Clear All</button></div><div id=\"a11y-output\" style=\"margin-top:15px;max-height:200px;overflow-y:auto;border-top:1px solid #ddd;padding-top:10px;font-size:12px\">Ready to test!</div>';d.body.appendChild(s);window.findIssues=function(){var o=d.getElementById('a11y-output'),issues=[],n=1;d.querySelectorAll('.a11y-badge').forEach(function(e){e.remove()});d.querySelectorAll('.a11y-outline').forEach(function(e){e.classList.remove('a11y-outline')});if(!d.getElementById('a11y-css')){var css=d.createElement('style');css.id='a11y-css';css.textContent='.a11y-badge{position:absolute;z-index:99998;background:#ba5803;color:white;font-weight:bold;border-radius:50%;width:20px;height:20px;display:flex;align-items:center;justify-content:center;font-size:12px;border:2px solid white;box-shadow:0 2px 4px rgba(0,0,0,0.3)}.a11y-outline{outline:2px solid #ba5803!important;outline-offset:1px!important}';d.head.appendChild(css)}function addIssue(el,msg){var rect=el.getBoundingClientRect(),badge=d.createElement('div');badge.className='a11y-badge';badge.textContent=n;badge.style.top=(window.scrollY+rect.top)+'px';badge.style.left=(window.scrollX+rect.left)+'px';d.body.appendChild(badge);el.classList.add('a11y-outline');issues.push(n+': '+msg);n++}d.querySelectorAll('a').forEach(function(a){var txt=a.innerText.trim().toLowerCase();if(['click here','here','more','details'].includes(txt))addIssue(a,'Ambiguous link');if(!a.innerText.trim()&&!a.querySelector('img'))addIssue(a,'Empty link')});d.querySelectorAll('input,select,textarea').forEach(function(el){if(!el.closest('label')&&!d.querySelector('label[for=\"'+el.id+'\"]')&&!el.getAttribute('aria-label'))addIssue(el,'Missing label')});d.querySelectorAll('img').forEach(function(img){if(!img.hasAttribute('alt'))addIssue(img,'Missing alt')});d.querySelectorAll('h1,h2,h3,h4,h5,h6').forEach(function(h){if(!h.innerText.trim())addIssue(h,'Empty heading')});o.innerHTML=issues.length?'<b>'+issues.length+' issues found:</b><br>'+issues.join('<br>'):'<span style=\"color:green\"><b>✓ No issues found!</b></span>'};window.checkImages=function(){var o=d.getElementById('a11y-output'),imgs=d.querySelectorAll('img'),result=['<b>Images ('+imgs.length+'):</b>'];for(var i=0;i<imgs.length;i++){var img=imgs[i],alt=img.getAttribute('alt'),status=!img.hasAttribute('alt')?'❌ No alt':alt===''?'⚠️ Empty':'✅ Has alt';result.push((i+1)+'. '+status)}o.innerHTML=result.join('<br>')};window.clearAll=function(){d.querySelectorAll('.a11y-badge').forEach(function(e){e.remove()});d.querySelectorAll('.a11y-outline').forEach(function(e){e.classList.remove('a11y-outline')});d.getElementById('a11y-output').innerHTML='Cleared!'}})();" style="background: #ba5803; color: white; padding: 15px 30px; text-decoration: none; border-radius: 8px; font-weight: bold;">🔍 A11y Toolbox</a>
+    
+    <hr>
+    
+    <!-- Test content for the accessibility tool -->
+    <h2>Test Content</h2>
+    <p>This page has some accessibility issues for testing:</p>
+    
+    <a href="#test">click here</a> <!-- Ambiguous link -->
+    <br><br>
+    
+    <input type="text" placeholder="Enter name"> <!-- Missing label -->
+    <br><br>
+    
+    <img src="https://via.placeholder.com/100"> <!-- Missing alt -->
+    <br><br>
+    
+    <h3></h3> <!-- Empty heading -->
+    
+    <p>Click the A11y Toolbox bookmark to test it!</p>
+</body>
+</html>
