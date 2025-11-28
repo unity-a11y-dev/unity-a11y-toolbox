@@ -16,5 +16,6 @@ section[aria-label="quick links"],Quick Links Section
 #cg-language-toggle, Language toggle
 #cg-language_content, Language input language_content
 #newTranslate_element, Google newTranslate_element
-#heroTitleValueForH1, Agency Name as heroTitleValueForH1
+#heroTitleValueForH1, Agency name as H1 on page
+
 

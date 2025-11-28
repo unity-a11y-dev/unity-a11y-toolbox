@@ -399,6 +399,7 @@
                         <button onclick="window.checkHeadings()" style="background:#00214d;color:white;border:none;padding:10px;border-radius:4px;cursor:pointer">Review Headings</button>
                         <button onclick="window.checkReadability()" style="background:#00214d;color:white;border:none;padding:10px;border-radius:4px;cursor:pointer">Check Readability</button>
                         <button onclick="window.checkBrokenLinks()" style="background:#00214d;color:white;border:none;padding:10px;border-radius:4px;cursor:pointer">Check Broken Links</button>
+                        <button onclick="window.identifyManualComponents()" style="background:#00214d;color:white;border:none;padding:10px;border-radius:4px;cursor:pointer">Identify Manual Components</button>
                         <button id="btn-focus-mode" onclick="window.toggleFocusMode()" style="background:#00214d;color:white;border:none;padding:10px;border-radius:4px;cursor:pointer">Focus Main Content</button>
                         <button onclick="window.exportReports()" style="background:#28a745;color:white;border:none;padding:10px;border-radius:4px;cursor:pointer">📥 Export Reports</button>
                         <button onclick="window.clearAll()" style="background:#ba5803;color:white;border:none;padding:10px;border-radius:4px;cursor:pointer">Clear Highlights</button>
@@ -457,6 +458,23 @@
                             filter: grayscale(100%) !important;
                             pointer-events: none !important;
                             transition: all 0.3s ease;
+                        }
+                        .a11y-manual-component {
+                            outline: 4px solid #9c27b0 !important;
+                            outline-offset: 2px !important;
+                        }
+                        .a11y-manual-badge {
+                            position: absolute;
+                            z-index: 99998;
+                            background: #9c27b0;
+                            color: white;
+                            padding: 4px 8px;
+                            border-radius: 4px;
+                            font-size: 12px;
+                            font-weight: bold;
+                            box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+                            white-space: nowrap;
+                            pointer-events: none;
                         }
                     `;
                     document.head.appendChild(css);
@@ -1156,10 +1174,72 @@
                     });
                 };
                 
+                // Identify Manual Components function
+                window.identifyManualComponents = function() {
+                    var output = document.getElementById('a11y-output');
+                    output.innerHTML = 'Identifying interactive components in main content...';
+                    
+                    // Clear previous
+                    document.querySelectorAll('.a11y-manual-badge').forEach(function(e) { e.remove(); });
+                    document.querySelectorAll('.a11y-manual-component').forEach(function(e) { e.classList.remove('a11y-manual-component'); });
+                    
+                    var main = document.getElementById('mainContent') || document.querySelector('main') || document.querySelector('[role="main"]');
+                    
+                    if (!main) {
+                        output.innerHTML = '<div style="color:red">No main content area found.</div>';
+                        return;
+                    }
+
+                    var components = [
+                        { selector: 'button, [role="button"], input[type="button"], input[type="submit"], input[type="reset"]', name: 'Button' },
+                        { selector: '[aria-expanded]', name: 'Accordion / Disclosure' },
+                        { selector: 'video, audio', name: 'Media Player' },
+                        { selector: '[role="dialog"], [role="alertdialog"], [aria-modal="true"]', name: 'Modal / Dialog' },
+                        { selector: 'iframe, object, embed', name: 'Embedded Content' },
+                        { selector: '[role="tablist"]', name: 'Tab Interface' },
+                        { selector: '[role="combobox"], select', name: 'Combobox / Select' },
+                        { selector: 'canvas', name: 'Canvas' },
+                        { selector: '[role="slider"], [role="spinbutton"]', name: 'Complex Input' }
+                    ];
+                    
+                    var foundCount = 0;
+                    
+                    components.forEach(function(comp) {
+                        main.querySelectorAll(comp.selector).forEach(function(el) {
+                            // Avoid double marking if multiple selectors match
+                            if (el.classList.contains('a11y-manual-component')) return;
+                            
+                            // Skip hidden elements
+                            if (el.offsetParent === null) return;
+
+                            el.classList.add('a11y-manual-component');
+                            
+                            var rect = el.getBoundingClientRect();
+                            
+                            var badge = document.createElement('div');
+                            badge.className = 'a11y-manual-badge';
+                            badge.textContent = 'Check: ' + comp.name;
+                            badge.style.top = (window.scrollY + rect.top - 25) + 'px';
+                            badge.style.left = (window.scrollX + rect.left) + 'px';
+                            document.body.appendChild(badge);
+                            
+                            foundCount++;
+                        });
+                    });
+                    
+                    if (foundCount === 0) {
+                        output.innerHTML = '<div style="color:#ba5803">No complex interactive components found in main content.</div>';
+                    } else {
+                        output.innerHTML = '<div style="color:#9c27b0;font-weight:bold">Found ' + foundCount + ' interactive components.</div><div>Manual testing required for keyboard nav & state.</div>';
+                    }
+                };
+
                 // Clear All function
                 window.clearAll = function() {
                     document.querySelectorAll('.a11y-badge').forEach(function(e) { e.remove(); });
+                    document.querySelectorAll('.a11y-manual-badge').forEach(function(e) { e.remove(); });
                     document.querySelectorAll('.a11y-outline').forEach(function(e) { e.classList.remove('a11y-outline'); });
+                    document.querySelectorAll('.a11y-manual-component').forEach(function(e) { e.classList.remove('a11y-manual-component'); });
                     document.querySelectorAll('[data-a11y-issue-id]').forEach(function(e) { e.removeAttribute('data-a11y-issue-id'); });
                     document.getElementById('a11y-output').innerHTML = '<div style="color:green">✅ Highlights cleared</div>';
                 };
