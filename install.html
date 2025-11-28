@@ -401,7 +401,7 @@
                         <button onclick="window.checkBrokenLinks()" style="background:#00214d;color:white;border:none;padding:10px;border-radius:4px;cursor:pointer">Check Broken Links</button>
                         <button onclick="window.identifyManualComponents()" style="background:#00214d;color:white;border:none;padding:10px;border-radius:4px;cursor:pointer">Identify Manual Components</button>
                         <button id="btn-focus-mode" onclick="window.toggleFocusMode()" style="background:#00214d;color:white;border:none;padding:10px;border-radius:4px;cursor:pointer">Focus Main Content</button>
-                        <button onclick="window.exportReports()" style="background:#28a745;color:white;border:none;padding:10px;border-radius:4px;cursor:pointer">📥 Export Reports</button>
+                        <button onclick="window.exportReports()" style="background:#144B20;color:white;border:none;padding:10px;border-radius:4px;cursor:pointer">📥 Export Reports</button>
                         <button onclick="window.clearAll()" style="background:#ba5803;color:white;border:none;padding:10px;border-radius:4px;cursor:pointer">Clear Highlights</button>
                     </div>
                     <div id="a11y-output" style="margin-top:15px;max-height:300px;overflow-y:auto;border-top:1px solid #ddd;padding-top:10px;font-size:12px">Ready to test!</div>
@@ -896,21 +896,45 @@
                     output.innerHTML = html;
                 };
                 
+                // Helper to get visible text from page
+                window.getPageText = function(el) {
+                    if (!el) return '';
+                    var walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null, false);
+                    var text = '', node;
+                    while ((node = walker.nextNode())) {
+                        if (!node.parentElement || window.getComputedStyle(node.parentElement).display === 'none') continue;
+                        text += node.nodeValue + ' ';
+                    }
+                    return text.replace(/\s+/g, ' ').trim();
+                };
+
+                // Copy AI Prompt function
+                window.copyAIPrompt = function() {
+                    var text = window.getPageText(document.querySelector('main') || document.body);
+                    // Truncate if extremely long to avoid clipboard issues, though usually fine
+                    if (text.length > 15000) text = text.substring(0, 15000) + '... [truncated]';
+
+                    var prompt = "Please rewrite the following text to a 6th-grade reading level.\n\n" +
+                        "Guidelines:\n" +
+                        "- Use simple, everyday words.\n" +
+                        "- Keep sentences short (under 20 words).\n" +
+                        "- Use active voice.\n" +
+                        "- Use bullet points for lists.\n" +
+                        "- Add clear headings if needed.\n" +
+                        "- Maintain the original meaning.\n\n" +
+                        "Text to rewrite:\n" + text;
+                        
+                    navigator.clipboard.writeText(prompt).then(function() {
+                        alert("✅ AI Prompt Copied!\n\nPaste this into ChatGPT, Claude, or Gemini to generate a simplified version.");
+                    }).catch(function() {
+                        alert("❌ Could not copy text. Please manually copy the content.");
+                    });
+                };
+
                 // Check Readability function with text simplification suggestions
                 window.checkReadability = function() {
                     var output = document.getElementById('a11y-output');
                     output.innerHTML = 'Analyzing readability and generating suggestions...';
-                    
-                    function getVisibleText(el) {
-                        if (!el) return '';
-                        var walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null, false);
-                        var text = '', node;
-                        while ((node = walker.nextNode())) {
-                            if (!node.parentElement || window.getComputedStyle(node.parentElement).display === 'none') continue;
-                            text += node.nodeValue + ' ';
-                        }
-                        return text.replace(/\s+/g, ' ').trim();
-                    }
                     
                     function countSyllables(word) {
                         word = word.toLowerCase()
@@ -1004,7 +1028,7 @@
                         return suggestions;
                     }
                     
-                    var text = getVisibleText(document.querySelector('main') || document.body);
+                    var text = window.getPageText(document.querySelector('main') || document.body);
                     var sentences = text.split(/[.!?]+/).filter(Boolean);
                     var words = text.match(/\b\w+\b/g) || [];
                     var syllables = words.reduce(function(sum, w) { return sum + countSyllables(w); }, 0);
@@ -1077,6 +1101,13 @@
                             html += '<button onclick="window.downloadSimplificationGuide()" style="margin-top:10px;background:#0066cc;color:white;border:none;padding:6px 12px;border-radius:3px;cursor:pointer;font-size:11px">📥 Download Full Guide</button>';
                             html += '</div>';
                         }
+                        
+                        // AI Prompt Button
+                        html += '<div style="margin-top:15px;padding-top:15px;border-top:1px solid #ddd">';
+                        html += '<div style="font-weight:bold;margin-bottom:5px">🤖 AI Assistance</div>';
+                        html += '<p style="margin:0 0 10px 0;font-size:11px">Generate a prompt to rewrite this page\'s content for a 6th-grade reading level using an AI tool.</p>';
+                        html += '<button onclick="window.copyAIPrompt()" style="background:#7447e1;color:white;border:none;padding:8px 12px;border-radius:4px;cursor:pointer;font-weight:bold;display:flex;align-items:center;gap:5px">📋 Copy AI Prompt to Clipboard</button>';
+                        html += '</div>';
                         
                         output.innerHTML = html;
                     }, 800);
