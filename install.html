@@ -369,6 +369,46 @@
                         return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m];
                     });
                 }
+
+                // CMS Detection
+                function detectCMS() {
+                    var html = document.documentElement.innerHTML.toLowerCase();
+                    var generator = document.querySelector('meta[name="generator"]');
+                    var generatorContent = generator ? generator.content.toLowerCase() : '';
+                    
+                    // WordPress
+                    if (html.includes('wp-content') || generatorContent.includes('wordpress') || window.wp) {
+                        return 'WordPress';
+                    }
+                    // Sitecore
+                    if (html.includes('sitecore') || document.querySelector('[class*="sc-"]') || window.Sitecore || html.includes('/-/media/')) {
+                        return 'Sitecore';
+                    }
+                    // Joomla
+                    if (html.includes('joomla') || generatorContent.includes('joomla') || window.Joomla || html.includes('/media/system/js/')) {
+                        return 'Joomla';
+                    }
+                    // Drupal
+                    if (html.includes('drupal') || generatorContent.includes('drupal') || window.Drupal || html.includes('sites/all/themes')) {
+                        return 'Drupal';
+                    }
+                    // Wix
+                    if (html.includes('wix.com') || generatorContent.includes('wix')) {
+                        return 'Wix';
+                    }
+                    // Squarespace
+                    if (html.includes('squarespace') || window.Static?.SQUARESPACE_CONTEXT) {
+                        return 'Squarespace';
+                    }
+                    // Shopify
+                    if (html.includes('shopify') || window.Shopify) {
+                        return 'Shopify';
+                    }
+                    
+                    return 'Unknown Platform';
+                }
+                
+                var detectedCMS = detectCMS();
                 
                 // Create the main panel
                 var panel = document.createElement('div');
@@ -390,7 +430,10 @@
                 `;
                 
                 panel.innerHTML = `
-                    <h3 style="margin:0 0 15px 0;color:#00214d">🔍 A11y Toolbox</h3>
+                    <h3 style="margin:0 0 5px 0;color:#00214d">🔍 A11y Toolbox</h3>
+                    <div style="font-size:11px;color:#666;margin-bottom:15px;border-bottom:1px solid #eee;padding-bottom:5px">
+                        Platform: <strong>${detectedCMS}</strong>
+                    </div>
                     <button onclick="document.getElementById('a11y-panel').remove(); window.a11yPanel=null;" 
                             style="position:absolute;top:10px;right:10px;background:#dc3545;color:white;border:none;padding:5px 8px;cursor:pointer;border-radius:3px">×</button>
                     <div style="display:grid;gap:8px">
