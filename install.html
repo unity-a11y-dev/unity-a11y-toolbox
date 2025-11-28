@@ -1174,6 +1174,27 @@
                     });
                 };
                 
+                // Jump to manual component function
+                window.jumpToManualComponent = function(id) {
+                    var element = document.querySelector('[data-a11y-manual-id="' + id + '"]');
+                    if (element) {
+                        element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        if (typeof element.focus === 'function') {
+                            element.focus({ preventScroll: true });
+                        }
+                        // Flash effect
+                        element.style.transition = 'box-shadow 0.3s';
+                        var originalOutline = element.style.outline;
+                        element.style.outline = '4px solid #ffd700';
+                        element.style.boxShadow = '0 0 0 4px #ffd700';
+                        
+                        setTimeout(function() {
+                            element.style.outline = '';
+                            element.style.boxShadow = '';
+                        }, 1500);
+                    }
+                };
+
                 // Identify Manual Components function
                 window.identifyManualComponents = function() {
                     var output = document.getElementById('a11y-output');
@@ -1182,6 +1203,7 @@
                     // Clear previous
                     document.querySelectorAll('.a11y-manual-badge').forEach(function(e) { e.remove(); });
                     document.querySelectorAll('.a11y-manual-component').forEach(function(e) { e.classList.remove('a11y-manual-component'); });
+                    document.querySelectorAll('[data-a11y-manual-id]').forEach(function(e) { e.removeAttribute('data-a11y-manual-id'); });
                     
                     var main = document.getElementById('mainContent') || document.querySelector('main') || document.querySelector('[role="main"]');
                     
@@ -1202,7 +1224,8 @@
                         { selector: '[role="slider"], [role="spinbutton"]', name: 'Complex Input' }
                     ];
                     
-                    var foundCount = 0;
+                    var foundItems = [];
+                    var counter = 1;
                     
                     components.forEach(function(comp) {
                         main.querySelectorAll(comp.selector).forEach(function(el) {
@@ -1213,24 +1236,44 @@
                             if (el.offsetParent === null) return;
 
                             el.classList.add('a11y-manual-component');
+                            el.setAttribute('data-a11y-manual-id', counter);
                             
                             var rect = el.getBoundingClientRect();
                             
                             var badge = document.createElement('div');
                             badge.className = 'a11y-manual-badge';
-                            badge.textContent = 'Check: ' + comp.name;
+                            badge.textContent = counter;
                             badge.style.top = (window.scrollY + rect.top - 25) + 'px';
                             badge.style.left = (window.scrollX + rect.left) + 'px';
+                            badge.title = 'Manual Test: ' + comp.name;
                             document.body.appendChild(badge);
                             
-                            foundCount++;
+                            foundItems.push({
+                                id: counter,
+                                name: comp.name,
+                                element: el
+                            });
+                            
+                            counter++;
                         });
                     });
                     
-                    if (foundCount === 0) {
+                    if (foundItems.length === 0) {
                         output.innerHTML = '<div style="color:#ba5803">No complex interactive components found in main content.</div>';
                     } else {
-                        output.innerHTML = '<div style="color:#9c27b0;font-weight:bold">Found ' + foundCount + ' interactive components.</div><div>Manual testing required for keyboard nav & state.</div>';
+                        var html = '<div style="color:#9c27b0;font-weight:bold;margin-bottom:10px">Found ' + foundItems.length + ' interactive components:</div>';
+                        html += '<div style="font-size:11px;color:#666;margin-bottom:5px">Click a number to focus the element.</div>';
+                        html += '<ol style="margin:0;padding-left:20px;font-size:11px">';
+                        
+                        foundItems.forEach(function(item) {
+                            html += '<li style="margin:6px 0">';
+                            html += '<button onclick="window.jumpToManualComponent(' + item.id + ')" style="background:#9c27b0;color:white;border:none;padding:2px 6px;margin-right:8px;border-radius:3px;cursor:pointer;font-weight:bold">' + item.id + '</button>';
+                            html += '<span>' + item.name + '</span>';
+                            html += '</li>';
+                        });
+                        
+                        html += '</ol>';
+                        output.innerHTML = html;
                     }
                 };
 
@@ -1241,6 +1284,7 @@
                     document.querySelectorAll('.a11y-outline').forEach(function(e) { e.classList.remove('a11y-outline'); });
                     document.querySelectorAll('.a11y-manual-component').forEach(function(e) { e.classList.remove('a11y-manual-component'); });
                     document.querySelectorAll('[data-a11y-issue-id]').forEach(function(e) { e.removeAttribute('data-a11y-issue-id'); });
+                    document.querySelectorAll('[data-a11y-manual-id]').forEach(function(e) { e.removeAttribute('data-a11y-manual-id'); });
                     document.getElementById('a11y-output').innerHTML = '<div style="color:green">✅ Highlights cleared</div>';
                 };
             };
