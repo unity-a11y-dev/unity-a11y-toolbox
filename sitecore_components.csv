@@ -1,0 +1,16 @@
+Selector,Description
+.cg-c-site-header,Site Header
+.cg-c-alert-banner,Alert Banner
+.cg-c-utilbar,Utility Bar
+.cg-c-footer-contact,Footer Contact Area
+.cg-c-footer,Main Footer
+access-bar,Access Bar
+section[aria-label="quick links"],Quick Links Section
+#skipToChat, Skip to skipToChat
+#___gcse_0, Google Searchbox
+#gsc_iw_id1, Google Search Input
+#cg-language-toggle, Language toggle
+#cg-language_content, Language input language_content
+#newTranslate_element, Google newTranslate_element
+#heroTitleValueForH1, Agency Name as heroTitleValueForH1
+

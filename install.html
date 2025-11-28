@@ -399,6 +399,7 @@
                         <button onclick="window.checkHeadings()" style="background:#00214d;color:white;border:none;padding:10px;border-radius:4px;cursor:pointer">Review Headings</button>
                         <button onclick="window.checkReadability()" style="background:#00214d;color:white;border:none;padding:10px;border-radius:4px;cursor:pointer">Check Readability</button>
                         <button onclick="window.checkBrokenLinks()" style="background:#00214d;color:white;border:none;padding:10px;border-radius:4px;cursor:pointer">Check Broken Links</button>
+                        <button id="btn-focus-mode" onclick="window.toggleFocusMode()" style="background:#00214d;color:white;border:none;padding:10px;border-radius:4px;cursor:pointer">Focus Main Content</button>
                         <button onclick="window.exportReports()" style="background:#28a745;color:white;border:none;padding:10px;border-radius:4px;cursor:pointer">📥 Export Reports</button>
                         <button onclick="window.clearAll()" style="background:#ba5803;color:white;border:none;padding:10px;border-radius:4px;cursor:pointer">Clear Highlights</button>
                     </div>
@@ -451,9 +452,81 @@
                         .a11y-issue-jump:hover {
                             background: #d4690b;
                         }
+                        .a11y-blackout-target {
+                            filter: brightness(0) opacity(0.1) !important;
+                            pointer-events: none !important;
+                            transition: filter 0.3s ease;
+                        }
                     `;
                     document.head.appendChild(css);
                 }
+                
+                // Focus Main Content function
+                window.toggleFocusMode = function() {
+                    var main = document.getElementById('mainContent');
+                    if (!main) {
+                        // Try to find main by role or tag if id is missing
+                        main = document.querySelector('main') || document.querySelector('[role="main"]');
+                    }
+                    
+                    if (!main) {
+                        alert('No main content area found on this page.');
+                        return;
+                    }
+                    
+                    var isActive = document.body.classList.toggle('a11y-focus-mode');
+                    var btn = document.getElementById('btn-focus-mode');
+                    if (btn) {
+                        btn.style.background = isActive ? '#000000' : '#00214d';
+                        btn.textContent = isActive ? 'Show All Content' : 'Focus Main Content';
+                    }
+                    
+                    // Helper to toggle class
+                    function toggleBlackout(el) {
+                        if (el && el !== main && !main.contains(el) && el.id !== 'a11y-panel' && !el.classList.contains('a11y-badge')) {
+                            if (isActive) el.classList.add('a11y-blackout-target');
+                            else el.classList.remove('a11y-blackout-target');
+                        }
+                    }
+                    
+                    // 1. Target specific Sitecore components
+                    var selectors = [
+                        '.cg-c-site-header',
+                        '.cg-c-alert-banner',
+                        '.cg-c-utilbar',
+                        '.cg-c-footer-contact',
+                        '.cg-c-footer',
+                        'access-bar',
+                        'section[aria-label="quick links"]'
+                    ];
+                    
+                    selectors.forEach(function(sel) {
+                        document.querySelectorAll(sel).forEach(toggleBlackout);
+                    });
+                    
+                    // 2. Target siblings of main (generic fallback)
+                    if (main.parentElement) {
+                        Array.from(main.parentElement.children).forEach(function(child) {
+                            if (child !== main) toggleBlackout(child);
+                        });
+                    }
+                    
+                    // 3. Target siblings of main's parent if main is wrapped (e.g. in .page-wrap)
+                    // This handles cases where header/footer are siblings of .page-wrap
+                    var parent = main.parentElement;
+                    if (parent && parent !== document.body) {
+                        Array.from(parent.parentElement.children).forEach(function(child) {
+                            if (child !== parent) toggleBlackout(child);
+                        });
+                    }
+                    
+                    var output = document.getElementById('a11y-output');
+                    if (isActive) {
+                        output.innerHTML = '<div style="color:#00214d;font-weight:bold">🎯 Focus Mode Active</div><div>Non-main content has been dimmed.</div>';
+                    } else {
+                        output.innerHTML = '<div style="color:#00214d">Focus Mode Deactivated</div>';
+                    }
+                };
                 
                 // Global variables to store test results
                 window.a11yResults = {
