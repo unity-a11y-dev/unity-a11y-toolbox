@@ -453,9 +453,10 @@
                             background: #d4690b;
                         }
                         .a11y-blackout-target {
-                            filter: brightness(0) opacity(0.1) !important;
+                            opacity: 0.05 !important;
+                            filter: grayscale(100%) !important;
                             pointer-events: none !important;
-                            transition: filter 0.3s ease;
+                            transition: all 0.3s ease;
                         }
                     `;
                     document.head.appendChild(css);
@@ -492,12 +493,16 @@
                     // 1. Target specific Sitecore components
                     var selectors = [
                         '.cg-c-site-header',
+                        '.cg-c-header',
                         '.cg-c-alert-banner',
                         '.cg-c-utilbar',
                         '.cg-c-footer-contact',
                         '.cg-c-footer',
+                        '.footer',
                         'access-bar',
-                        'section[aria-label="quick links"]'
+                        'section[aria-label="quick links"]',
+                        '.backto-top',
+                        '.off-canvas-position-right'
                     ];
                     
                     selectors.forEach(function(sel) {
