@@ -811,6 +811,38 @@
                     }
                 };
                 
+                // Get surrounding text context for image
+                window.getImageContext = function(img) {
+                    var context = "";
+                    // Try parent text
+                    if (img.parentElement) {
+                        context = img.parentElement.innerText || "";
+                    }
+                    // If minimal context, try previous sibling or parent's previous sibling
+                    if (context.length < 50) {
+                        var prev = img.previousElementSibling || (img.parentElement ? img.parentElement.previousElementSibling : null);
+                        if (prev) context = (prev.innerText || "") + " " + context;
+                    }
+                    return context.replace(/\s+/g, ' ').trim().substring(0, 400);
+                };
+
+                // Copy Image AI Prompt
+                window.copyImagePrompt = function(src, currentAlt, context) {
+                    var prompt = "I am auditing a website for accessibility (WCAG compliance).\n\n" +
+                        "CONTEXT: The text surrounding this image is:\n\"" + (context || "[No text context found]") + "\"\n\n" +
+                        "CURRENT ALT TEXT: \"" + (currentAlt || "[No alt attribute]") + "\"\n\n" +
+                        "IMAGE URL: " + src + "\n\n" +
+                        "TASK:\n" +
+                        "1. I will paste the image (or use the URL above if accessible).\n" +
+                        "2. Tell me if this image should be DECORATIVE (alt=\"\") or INFORMATIVE based on the context.\n" +
+                        "   - If it adds no new info or repeats the text, it is decorative.\n" +
+                        "   - If it adds info, provide a concise (under 125 chars) alt text description.\n";
+                        
+                    navigator.clipboard.writeText(prompt).then(function() {
+                        alert("✅ Prompt Copied!\n\n1. Paste this into ChatGPT/Gemini.\n2. Then PASTE the image (or drag it in) so the AI can see it.");
+                    });
+                };
+
                 // Review Images function
                 window.checkImages = function() {
                     var output = document.getElementById('a11y-output');
@@ -825,23 +857,37 @@
                     
                     var imageData = [];
                     var html = '<div style="font-weight:bold;margin-bottom:10px">📸 ' + images.length + ' image(s) found:</div>';
+                    html += '<div style="font-size:11px;color:#666;margin-bottom:10px">Use the "AI Help" button to decide if an image should be decorative.</div>';
                     html += '<table style="width:100%;border-collapse:collapse;font-size:11px">';
-                    html += '<tr style="background:#f0f0f0"><th style="padding:4px;text-align:left;border:1px solid #ddd">Image Source</th><th style="padding:4px;text-align:left;border:1px solid #ddd">Alt Text</th></tr>';
+                    html += '<tr style="background:#f0f0f0"><th style="padding:4px;text-align:left;border:1px solid #ddd">Image</th><th style="padding:4px;text-align:left;border:1px solid #ddd">Alt Text</th><th style="padding:4px;text-align:left;border:1px solid #ddd">AI Help</th></tr>';
                     
                     images.forEach(function(img) {
                         var alt = img.getAttribute('alt');
                         var altClass = !img.hasAttribute('alt') ? 'color:red' : (alt === '' ? 'color:orange' : 'color:green');
                         var altText = !img.hasAttribute('alt') ? 'Missing alt attribute' : (alt === '' ? 'Image is decorative' : esc(alt));
                         var altStatus = !img.hasAttribute('alt') ? 'Missing alt attribute' : (alt === '' ? 'Decorative (empty alt)' : alt);
+                        var src = img.src || '[no src]';
+                        var context = window.getImageContext(img);
                         
                         imageData.push({
-                            src: img.src || '[no src]',
+                            src: src,
                             altStatus: altStatus
                         });
                         
+                        // Escape for function call
+                        var safeSrc = src.replace(/'/g, "\\'");
+                        var safeAlt = (alt || "").replace(/'/g, "\\'");
+                        var safeContext = context.replace(/'/g, "\\'").replace(/\n/g, " ");
+                        
                         html += '<tr>';
-                        html += '<td style="padding:4px;border:1px solid #ddd;word-break:break-all;max-width:150px">' + esc(img.src || '[no src]') + '</td>';
+                        html += '<td style="padding:4px;border:1px solid #ddd;word-break:break-all;max-width:120px">';
+                        html += '<a href="' + src + '" target="_blank" style="display:block;margin-bottom:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(src.split('/').pop()) + '</a>';
+                        html += '<img src="' + src + '" style="max-height:40px;max-width:40px;border:1px solid #ccc">';
+                        html += '</td>';
                         html += '<td style="padding:4px;border:1px solid #ddd;' + altClass + '">' + altText + '</td>';
+                        html += '<td style="padding:4px;border:1px solid #ddd;text-align:center">';
+                        html += '<button onclick="window.copyImagePrompt(\'' + safeSrc + '\', \'' + safeAlt + '\', \'' + safeContext + '\')" style="background:#7447e1;color:white;border:none;padding:4px 8px;border-radius:3px;cursor:pointer;font-size:10px">📋 Copy Prompt</button>';
+                        html += '</td>';
                         html += '</tr>';
                     });
                     
@@ -926,7 +972,7 @@
                         "Text to rewrite:\n" + text;
                         
                     navigator.clipboard.writeText(prompt).then(function() {
-                        alert("✅ AI Prompt Copied!\n\nPaste this into ChatGPT, Claude, or Gemini to generate a simplified version.");
+                        alert("✅ AI Prompt Copied!\n\nPaste this into ChatGPT, Claude, or Gemini to generate a simplified version. Your content will be provided in a Microsoft Word document.");
                     }).catch(function() {
                         alert("❌ Could not copy text. Please manually copy the content.");
                     });
