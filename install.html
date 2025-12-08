@@ -96,6 +96,12 @@
             transform: translateY(-2px);
             box-shadow: 0 6px 12px rgba(0,0,0,0.3);
         }
+
+        .bookmarklet-button:focus {
+            outline: 3px solid #000;
+            outline-offset: 2px;
+            background: #d4690b;
+        }
         
         .bookmarklet-button:active {
             cursor: grabbing;
@@ -413,6 +419,8 @@
                 // Create the main panel
                 var panel = document.createElement('div');
                 panel.id = 'a11y-panel';
+                panel.setAttribute('role', 'dialog');
+                panel.setAttribute('aria-label', 'Accessibility Toolbox');
                 panel.style.cssText = `
                     position: fixed;
                     top: 20px;
@@ -430,24 +438,24 @@
                 `;
                 
                 panel.innerHTML = `
-                    <h3 style="margin:0 0 5px 0;color:#00214d">🔍 A11y Toolbox</h3>
+                    <h2 style="margin:0 0 5px 0;color:#00214d;font-size:1.2em">🔍 A11y Toolbox</h2>
                     <div style="font-size:11px;color:#666;margin-bottom:15px;border-bottom:1px solid #eee;padding-bottom:5px">
                         Platform: <strong>${detectedCMS}</strong>
                     </div>
                     <button onclick="document.getElementById('a11y-panel').remove(); window.a11yPanel=null;" 
-                            style="position:absolute;top:10px;right:10px;background:#dc3545;color:white;border:none;padding:5px 8px;cursor:pointer;border-radius:3px">×</button>
+                            class="a11y-close-btn" aria-label="Close Accessibility Toolbox">×</button>
                     <div style="display:grid;gap:8px">
-                        <button onclick="window.findIssues()" style="background:#00214d;color:white;border:none;padding:10px;border-radius:4px;cursor:pointer">Review Content Issues</button>
-                        <button onclick="window.checkImages()" style="background:#00214d;color:white;border:none;padding:10px;border-radius:4px;cursor:pointer">Review Images</button>
-                        <button onclick="window.checkHeadings()" style="background:#00214d;color:white;border:none;padding:10px;border-radius:4px;cursor:pointer">Review Headings</button>
-                        <button onclick="window.checkReadability()" style="background:#00214d;color:white;border:none;padding:10px;border-radius:4px;cursor:pointer">Check Readability</button>
-                        <button onclick="window.checkBrokenLinks()" style="background:#00214d;color:white;border:none;padding:10px;border-radius:4px;cursor:pointer">Check Broken Links</button>
-                        <button onclick="window.identifyManualComponents()" style="background:#00214d;color:white;border:none;padding:10px;border-radius:4px;cursor:pointer">Identify Manual Components</button>
-                        <button id="btn-focus-mode" onclick="window.toggleFocusMode()" style="background:#00214d;color:white;border:none;padding:10px;border-radius:4px;cursor:pointer">Focus Main Content</button>
-                        <button onclick="window.exportReports()" style="background:#144B20;color:white;border:none;padding:10px;border-radius:4px;cursor:pointer">📥 Export Reports</button>
-                        <button onclick="window.clearAll()" style="background:#ba5803;color:white;border:none;padding:10px;border-radius:4px;cursor:pointer">Clear Highlights</button>
+                        <button onclick="window.findIssues()" class="a11y-tool-btn">Review Content Issues</button>
+                        <button onclick="window.checkImages()" class="a11y-tool-btn">Review Images</button>
+                        <button onclick="window.checkHeadings()" class="a11y-tool-btn">Review Headings</button>
+                        <button onclick="window.checkReadability()" class="a11y-tool-btn">Check Readability</button>
+                        <button onclick="window.checkBrokenLinks()" class="a11y-tool-btn">Check Broken Links</button>
+                        <button onclick="window.identifyManualComponents()" class="a11y-tool-btn">Identify Manual Components</button>
+                        <button id="btn-focus-mode" onclick="window.toggleFocusMode()" class="a11y-tool-btn">Focus Main Content</button>
+                        <button onclick="window.exportReports()" class="a11y-tool-btn a11y-btn-green">📥 Export Reports</button>
+                        <button onclick="window.clearAll()" class="a11y-tool-btn a11y-btn-orange">Clear Highlights</button>
                     </div>
-                    <div id="a11y-output" style="margin-top:15px;max-height:300px;overflow-y:auto;border-top:1px solid #ddd;padding-top:10px;font-size:12px">Ready to test!</div>
+                    <div id="a11y-output" style="margin-top:15px;max-height:300px;overflow-y:auto;border-top:1px solid #ddd;padding-top:10px;font-size:12px" role="status" aria-live="polite">Ready to test!</div>
                 `;
                 
                 document.body.appendChild(panel);
@@ -518,6 +526,79 @@
                             box-shadow: 0 2px 5px rgba(0,0,0,0.3);
                             white-space: nowrap;
                             pointer-events: none;
+                        }
+                        .a11y-image-badge {
+                            position: absolute;
+                            z-index: 99998;
+                            background: #0056b3;
+                            color: white;
+                            font-weight: bold;
+                            border-radius: 50%;
+                            width: 1.5em;
+                            height: 1.5em;
+                            display: flex;
+                            align-items: center;
+                            justify-content: center;
+                            font-size: 0.9em;
+                            border: 2px solid white;
+                            box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+                            pointer-events: none;
+                        }
+                        .a11y-image-outline {
+                            outline: 3px solid #0056b3 !important;
+                            outline-offset: -3px !important;
+                        }
+                        .a11y-tool-btn {
+                            background: #00214d;
+                            color: white;
+                            border: none;
+                            padding: 10px;
+                            border-radius: 4px;
+                            cursor: pointer;
+                            font-family: sans-serif;
+                            font-size: 14px;
+                            text-align: center;
+                            width: 100%;
+                            transition: background 0.2s;
+                        }
+                        .a11y-tool-btn:hover {
+                            background: #003366;
+                        }
+                        .a11y-tool-btn:focus {
+                            outline: 3px solid #ffd700;
+                            outline-offset: 2px;
+                        }
+                        .a11y-btn-green {
+                            background: #144B20;
+                        }
+                        .a11y-btn-green:hover {
+                            background: #0f3818;
+                        }
+                        .a11y-btn-orange {
+                            background: #ba5803;
+                        }
+                        .a11y-btn-orange:hover {
+                            background: #a04b02;
+                        }
+                        .a11y-close-btn {
+                            position: absolute;
+                            top: 10px;
+                            right: 10px;
+                            background: #dc3545;
+                            color: white;
+                            border: none;
+                            padding: 5px 10px;
+                            cursor: pointer;
+                            border-radius: 3px;
+                            font-size: 16px;
+                            line-height: 1;
+                        }
+                        .a11y-close-btn:hover {
+                            background: #c82333;
+                        }
+                        .a11y-close-btn:focus {
+                            outline: 3px solid #ffd700;
+                            outline-offset: 2px;
                         }
                     `;
                     document.head.appendChild(css);
@@ -859,9 +940,33 @@
                     }
                 };
                 
+                // Jump to image function
+                window.jumpToImage = function(imageId) {
+                    var element = document.querySelector('[data-a11y-image-id="' + imageId + '"]');
+                    if (element) {
+                        element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        // Flash effect
+                        element.style.transition = 'box-shadow 0.3s';
+                        var originalOutline = element.style.outline;
+                        element.style.outline = '4px solid #ffd700';
+                        element.style.boxShadow = '0 0 0 4px #ffd700';
+                        
+                        setTimeout(function() {
+                            element.style.outline = '';
+                            element.style.boxShadow = '';
+                        }, 1500);
+                    }
+                };
+
                 // Review Images function
                 window.checkImages = function() {
                     var output = document.getElementById('a11y-output');
+                    
+                    // Clear previous
+                    document.querySelectorAll('.a11y-image-badge').forEach(function(e) { e.remove(); });
+                    document.querySelectorAll('.a11y-image-outline').forEach(function(e) { e.classList.remove('a11y-image-outline'); });
+                    document.querySelectorAll('[data-a11y-image-id]').forEach(function(e) { e.removeAttribute('data-a11y-image-id'); });
+
                     var container = document.querySelector('main') || document.body;
                     var images = Array.from(container.querySelectorAll('img')).filter(function(img) {
                         return !img.closest('#a11y-panel');
@@ -876,20 +981,40 @@
                     var imageData = [];
                     var html = '<div style="font-weight:bold;margin-bottom:10px">📸 ' + images.length + ' image(s) found:</div>';
                     html += '<table style="width:100%;border-collapse:collapse;font-size:11px">';
-                    html += '<tr style="background:#f0f0f0"><th style="padding:4px;text-align:left;border:1px solid #ddd">Image Source</th><th style="padding:4px;text-align:left;border:1px solid #ddd">Alt Text</th></tr>';
+                    html += '<tr style="background:#f0f0f0"><th style="padding:4px;text-align:left;border:1px solid #ddd">#</th><th style="padding:4px;text-align:left;border:1px solid #ddd">Image Source</th><th style="padding:4px;text-align:left;border:1px solid #ddd">Alt Text</th></tr>';
                     
-                    images.forEach(function(img) {
+                    images.forEach(function(img, index) {
+                        var id = index + 1;
                         var alt = img.getAttribute('alt');
                         var altClass = !img.hasAttribute('alt') ? 'color:#94343e' : (alt === '' ? 'color:ba5803' : 'color:#144B20');
                         var altText = !img.hasAttribute('alt') ? 'Missing alt attribute' : (alt === '' ? 'Image is decorative' : esc(alt));
                         var altStatus = !img.hasAttribute('alt') ? 'Missing alt attribute' : (alt === '' ? 'Decorative (empty alt)' : alt);
                         
+                        // Add badge and ID
+                        img.setAttribute('data-a11y-image-id', id);
+                        img.classList.add('a11y-image-outline');
+                        
+                        if (img.getBoundingClientRect) {
+                            var rect = img.getBoundingClientRect();
+                            // Only add badge if visible
+                            if (rect.width > 0 && rect.height > 0) {
+                                var badge = document.createElement('div');
+                                badge.className = 'a11y-image-badge';
+                                badge.textContent = id;
+                                badge.style.top = (window.scrollY + rect.top) + 'px';
+                                badge.style.left = (window.scrollX + rect.left) + 'px';
+                                document.body.appendChild(badge);
+                            }
+                        }
+
                         imageData.push({
+                            id: id,
                             src: img.src || '[no src]',
                             altStatus: altStatus
                         });
                         
                         html += '<tr>';
+                        html += '<td style="padding:4px;border:1px solid #ddd"><button onclick="window.jumpToImage(' + id + ')" style="background:#0056b3;color:white;border:none;padding:2px 6px;border-radius:3px;cursor:pointer;font-weight:bold">' + id + '</button></td>';
                         html += '<td style="padding:4px;border:1px solid #ddd;word-break:break-all;max-width:150px">' + esc(img.src || '[no src]') + '</td>';
                         html += '<td style="padding:4px;border:1px solid #ddd;' + altClass + '">' + altText + '</td>';
                         html += '</tr>';
@@ -1379,10 +1504,13 @@
                 window.clearAll = function() {
                     document.querySelectorAll('.a11y-badge').forEach(function(e) { e.remove(); });
                     document.querySelectorAll('.a11y-manual-badge').forEach(function(e) { e.remove(); });
+                    document.querySelectorAll('.a11y-image-badge').forEach(function(e) { e.remove(); });
                     document.querySelectorAll('.a11y-outline').forEach(function(e) { e.classList.remove('a11y-outline'); });
                     document.querySelectorAll('.a11y-manual-component').forEach(function(e) { e.classList.remove('a11y-manual-component'); });
+                    document.querySelectorAll('.a11y-image-outline').forEach(function(e) { e.classList.remove('a11y-image-outline'); });
                     document.querySelectorAll('[data-a11y-issue-id]').forEach(function(e) { e.removeAttribute('data-a11y-issue-id'); });
                     document.querySelectorAll('[data-a11y-manual-id]').forEach(function(e) { e.removeAttribute('data-a11y-manual-id'); });
+                    document.querySelectorAll('[data-a11y-image-id]').forEach(function(e) { e.removeAttribute('data-a11y-image-id'); });
                     document.getElementById('a11y-output').innerHTML = '<div style="color:green">✅ Highlights cleared</div>';
                 };
             };
