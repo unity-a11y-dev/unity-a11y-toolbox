@@ -730,6 +730,7 @@
                     
                     // Check links
                     container.querySelectorAll('a').forEach(function(a) {
+                        if (a.closest('#a11y-panel')) return;
                         var txt = (a.innerText || '').trim().toLowerCase();
                         if (['click here', 'here', 'learn more', 'more', 'read more', 'details', 'this page'].includes(txt)) {
                             logIssue({
@@ -759,6 +760,7 @@
                     
                     // Check form controls
                     container.querySelectorAll('input, select, textarea').forEach(function(el) {
+                        if (el.closest('#a11y-panel')) return;
                         var label;
                         if (el.id) label = container.querySelector('label[for="' + el.id + '"]');
                         if (!label && !el.closest('label') && !el.getAttribute('aria-label') && !el.getAttribute('aria-labelledby')) {
@@ -781,6 +783,7 @@
                     
                     // Check tables
                     container.querySelectorAll('table').forEach(function(tbl) {
+                        if (tbl.closest('#a11y-panel')) return;
                         if (!tbl.querySelector('th')) {
                             logIssue({
                                 violation: 'Table missing header cells (<th>)',
@@ -793,6 +796,7 @@
                     
                     // Check headings
                     container.querySelectorAll('h1, h2, h3, h4, h5, h6').forEach(function(h) {
+                        if (h.closest('#a11y-panel')) return;
                         if (!h.innerText.trim()) {
                             logIssue({
                                 violation: 'Empty heading',
@@ -805,6 +809,7 @@
                     
                     // Check lists
                     container.querySelectorAll('ul, ol').forEach(function(list) {
+                        if (list.closest('#a11y-panel')) return;
                         if (!list.querySelector('li')) {
                             logIssue({
                                 violation: 'List missing <li> elements',
@@ -858,7 +863,9 @@
                 window.checkImages = function() {
                     var output = document.getElementById('a11y-output');
                     var container = document.querySelector('main') || document.body;
-                    var images = Array.from(container.querySelectorAll('img'));
+                    var images = Array.from(container.querySelectorAll('img')).filter(function(img) {
+                        return !img.closest('#a11y-panel');
+                    });
                     
                     if (images.length === 0) {
                         output.innerHTML = '<em>No images found in &lt;main&gt;.</em>';
@@ -873,7 +880,7 @@
                     
                     images.forEach(function(img) {
                         var alt = img.getAttribute('alt');
-                        var altClass = !img.hasAttribute('alt') ? 'color:red' : (alt === '' ? 'color:orange' : 'color:green');
+                        var altClass = !img.hasAttribute('alt') ? 'color:#94343e' : (alt === '' ? 'color:ba5803' : 'color:#144B20');
                         var altText = !img.hasAttribute('alt') ? 'Missing alt attribute' : (alt === '' ? 'Image is decorative' : esc(alt));
                         var altStatus = !img.hasAttribute('alt') ? 'Missing alt attribute' : (alt === '' ? 'Decorative (empty alt)' : alt);
                         
@@ -900,7 +907,9 @@
                 window.checkHeadings = function() {
                     var output = document.getElementById('a11y-output');
                     var container = document.querySelector('main') || document.body;
-                    var headings = Array.from(container.querySelectorAll('h1, h2, h3, h4, h5, h6'));
+                    var headings = Array.from(container.querySelectorAll('h1, h2, h3, h4, h5, h6')).filter(function(h) {
+                        return !h.closest('#a11y-panel');
+                    });
                     
                     if (headings.length === 0) {
                         output.innerHTML = '<em>No headings (&lt;h1&gt;-&lt;h6&gt;) found on this page.</em>';
@@ -946,6 +955,7 @@
                     var text = '', node;
                     while ((node = walker.nextNode())) {
                         if (!node.parentElement || window.getComputedStyle(node.parentElement).display === 'none') continue;
+                        if (node.parentElement.closest('#a11y-panel')) continue;
                         text += node.nodeValue + ' ';
                     }
                     return text.replace(/\s+/g, ' ').trim();
@@ -1205,6 +1215,7 @@
                     
                     function getLinks(el) {
                         return Array.from(el.querySelectorAll('a[href]'))
+                            .filter(function(a) { return !a.closest('#a11y-panel'); })
                             .map(function(a) { return a.href; })
                             .filter(function(h) { return h.startsWith('http'); })
                             .slice(0, 25);
@@ -1273,19 +1284,28 @@
                 // Identify Manual Components function
                 window.identifyManualComponents = function() {
                     var output = document.getElementById('a11y-output');
-                    output.innerHTML = 'Identifying interactive components in main content...';
                     
                     // Clear previous
                     document.querySelectorAll('.a11y-manual-badge').forEach(function(e) { e.remove(); });
                     document.querySelectorAll('.a11y-manual-component').forEach(function(e) { e.classList.remove('a11y-manual-component'); });
                     document.querySelectorAll('[data-a11y-manual-id]').forEach(function(e) { e.removeAttribute('data-a11y-manual-id'); });
                     
-                    var main = document.getElementById('mainContent') || document.querySelector('main') || document.querySelector('[role="main"]');
-                    
-                    if (!main) {
-                        output.innerHTML = '<div style="color:red">No main content area found.</div>';
-                        return;
+                    var container;
+                    var scopeMessage = '';
+
+                    if (detectedCMS === 'Sitecore') {
+                        container = document.getElementById('mainContent') || document.querySelector('main') || document.querySelector('[role="main"]');
+                        if (!container) {
+                            output.innerHTML = '<div style="color:red">No main content area found.</div>';
+                            return;
+                        }
+                        scopeMessage = 'in main content (Sitecore)';
+                    } else {
+                        container = document.body;
+                        scopeMessage = 'on entire page';
                     }
+
+                    output.innerHTML = 'Identifying interactive components ' + scopeMessage + '...';
 
                     var components = [
                         { selector: 'button, [role="button"], input[type="button"], input[type="submit"], input[type="reset"]', name: 'Button' },
@@ -1303,12 +1323,15 @@
                     var counter = 1;
                     
                     components.forEach(function(comp) {
-                        main.querySelectorAll(comp.selector).forEach(function(el) {
+                        container.querySelectorAll(comp.selector).forEach(function(el) {
                             // Avoid double marking if multiple selectors match
                             if (el.classList.contains('a11y-manual-component')) return;
                             
                             // Skip hidden elements
                             if (el.offsetParent === null) return;
+
+                            // Skip elements inside the A11y Panel itself
+                            if (el.closest('#a11y-panel')) return;
 
                             el.classList.add('a11y-manual-component');
                             el.setAttribute('data-a11y-manual-id', counter);
@@ -1334,7 +1357,7 @@
                     });
                     
                     if (foundItems.length === 0) {
-                        output.innerHTML = '<div style="color:#ba5803">No complex interactive components found in main content.</div>';
+                        output.innerHTML = '<div style="color:#ba5803">No complex interactive components found ' + scopeMessage + '.</div>';
                     } else {
                         var html = '<div style="color:#9c27b0;font-weight:bold;margin-bottom:10px">Found ' + foundItems.length + ' interactive components:</div>';
                         html += '<div style="font-size:11px;color:#666;margin-bottom:5px">Click a number to focus the element.</div>';
