@@ -210,11 +210,7 @@
 </head>
 <body>
     <div class="header">
-        <div class="logo-container">
-            <span id="ct-logo"><img src="./ct_logo_white.png" alt="State of Connecticut"></span>
-            <span id="bits-logo"><img src="./bits-logo-white.png" alt="Bureau of Information Technology"></span>
-        </div>
-        <h1>Accessibility (A11y) Toolbox</h1>
+        <h1>CT Accessibility (A11y) Toolbox</h1>
         <p>Test the content of your web pages for accessibility issues.</p>
     </div>
 
@@ -450,7 +446,6 @@
                         <button onclick="window.checkHeadings()" class="a11y-tool-btn">Review Headings</button>
                         <button onclick="window.checkReadability()" class="a11y-tool-btn">Check Readability</button>
                         <button onclick="window.checkBrokenLinks()" class="a11y-tool-btn">Check Broken Links</button>
-                        <button onclick="window.identifyManualComponents()" class="a11y-tool-btn">Identify Manual Components</button>
                         <button id="btn-focus-mode" onclick="window.toggleFocusMode()" class="a11y-tool-btn">Focus Main Content</button>
                         <button onclick="window.exportReports()" class="a11y-tool-btn a11y-btn-green">📥 Export Reports</button>
                         <button onclick="window.clearAll()" class="a11y-tool-btn a11y-btn-orange">Clear Highlights</button>
@@ -509,23 +504,6 @@
                             filter: grayscale(100%) !important;
                             pointer-events: none !important;
                             transition: all 0.3s ease;
-                        }
-                        .a11y-manual-component {
-                            outline: 4px solid #9c27b0 !important;
-                            outline-offset: 2px !important;
-                        }
-                        .a11y-manual-badge {
-                            position: absolute;
-                            z-index: 99998;
-                            background: #9c27b0;
-                            color: white;
-                            padding: 4px 8px;
-                            border-radius: 4px;
-                            font-size: 12px;
-                            font-weight: bold;
-                            box-shadow: 0 2px 5px rgba(0,0,0,0.3);
-                            white-space: nowrap;
-                            pointer-events: none;
                         }
                         .a11y-image-badge {
                             position: absolute;
@@ -1385,131 +1363,13 @@
                     });
                 };
                 
-                // Jump to manual component function
-                window.jumpToManualComponent = function(id) {
-                    var element = document.querySelector('[data-a11y-manual-id="' + id + '"]');
-                    if (element) {
-                        element.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                        if (typeof element.focus === 'function') {
-                            element.focus({ preventScroll: true });
-                        }
-                        // Flash effect
-                        element.style.transition = 'box-shadow 0.3s';
-                        var originalOutline = element.style.outline;
-                        element.style.outline = '4px solid #ffd700';
-                        element.style.boxShadow = '0 0 0 4px #ffd700';
-                        
-                        setTimeout(function() {
-                            element.style.outline = '';
-                            element.style.boxShadow = '';
-                        }, 1500);
-                    }
-                };
-
-                // Identify Manual Components function
-                window.identifyManualComponents = function() {
-                    var output = document.getElementById('a11y-output');
-                    
-                    // Clear previous
-                    document.querySelectorAll('.a11y-manual-badge').forEach(function(e) { e.remove(); });
-                    document.querySelectorAll('.a11y-manual-component').forEach(function(e) { e.classList.remove('a11y-manual-component'); });
-                    document.querySelectorAll('[data-a11y-manual-id]').forEach(function(e) { e.removeAttribute('data-a11y-manual-id'); });
-                    
-                    var container;
-                    var scopeMessage = '';
-
-                    if (detectedCMS === 'Sitecore') {
-                        container = document.getElementById('mainContent') || document.querySelector('main') || document.querySelector('[role="main"]');
-                        if (!container) {
-                            output.innerHTML = '<div style="color:red">No main content area found.</div>';
-                            return;
-                        }
-                        scopeMessage = 'in main content (Sitecore)';
-                    } else {
-                        container = document.body;
-                        scopeMessage = 'on entire page';
-                    }
-
-                    output.innerHTML = 'Identifying interactive components ' + scopeMessage + '...';
-
-                    var components = [
-                        { selector: 'button, [role="button"], input[type="button"], input[type="submit"], input[type="reset"]', name: 'Button' },
-                        { selector: '[aria-expanded]', name: 'Accordion / Disclosure' },
-                        { selector: 'video, audio', name: 'Media Player' },
-                        { selector: '[role="dialog"], [role="alertdialog"], [aria-modal="true"]', name: 'Modal / Dialog' },
-                        { selector: 'iframe, object, embed', name: 'Embedded Content' },
-                        { selector: '[role="tablist"]', name: 'Tab Interface' },
-                        { selector: '[role="combobox"], select', name: 'Combobox / Select' },
-                        { selector: 'canvas', name: 'Canvas' },
-                        { selector: '[role="slider"], [role="spinbutton"]', name: 'Complex Input' }
-                    ];
-                    
-                    var foundItems = [];
-                    var counter = 1;
-                    
-                    components.forEach(function(comp) {
-                        container.querySelectorAll(comp.selector).forEach(function(el) {
-                            // Avoid double marking if multiple selectors match
-                            if (el.classList.contains('a11y-manual-component')) return;
-                            
-                            // Skip hidden elements
-                            if (el.offsetParent === null) return;
-
-                            // Skip elements inside the A11y Panel itself
-                            if (el.closest('#a11y-panel')) return;
-
-                            el.classList.add('a11y-manual-component');
-                            el.setAttribute('data-a11y-manual-id', counter);
-                            
-                            var rect = el.getBoundingClientRect();
-                            
-                            var badge = document.createElement('div');
-                            badge.className = 'a11y-manual-badge';
-                            badge.textContent = counter;
-                            badge.style.top = (window.scrollY + rect.top - 25) + 'px';
-                            badge.style.left = (window.scrollX + rect.left) + 'px';
-                            badge.title = 'Manual Test: ' + comp.name;
-                            document.body.appendChild(badge);
-                            
-                            foundItems.push({
-                                id: counter,
-                                name: comp.name,
-                                element: el
-                            });
-                            
-                            counter++;
-                        });
-                    });
-                    
-                    if (foundItems.length === 0) {
-                        output.innerHTML = '<div style="color:#ba5803">No complex interactive components found ' + scopeMessage + '.</div>';
-                    } else {
-                        var html = '<div style="color:#9c27b0;font-weight:bold;margin-bottom:10px">Found ' + foundItems.length + ' interactive components:</div>';
-                        html += '<div style="font-size:11px;color:#666;margin-bottom:5px">Click a number to focus the element.</div>';
-                        html += '<ol style="margin:0;padding-left:20px;font-size:11px">';
-                        
-                        foundItems.forEach(function(item) {
-                            html += '<li style="margin:6px 0">';
-                            html += '<button onclick="window.jumpToManualComponent(' + item.id + ')" style="background:#9c27b0;color:white;border:none;padding:2px 6px;margin-right:8px;border-radius:3px;cursor:pointer;font-weight:bold">' + item.id + '</button>';
-                            html += '<span>' + item.name + '</span>';
-                            html += '</li>';
-                        });
-                        
-                        html += '</ol>';
-                        output.innerHTML = html;
-                    }
-                };
-
                 // Clear All function
                 window.clearAll = function() {
                     document.querySelectorAll('.a11y-badge').forEach(function(e) { e.remove(); });
-                    document.querySelectorAll('.a11y-manual-badge').forEach(function(e) { e.remove(); });
                     document.querySelectorAll('.a11y-image-badge').forEach(function(e) { e.remove(); });
                     document.querySelectorAll('.a11y-outline').forEach(function(e) { e.classList.remove('a11y-outline'); });
-                    document.querySelectorAll('.a11y-manual-component').forEach(function(e) { e.classList.remove('a11y-manual-component'); });
                     document.querySelectorAll('.a11y-image-outline').forEach(function(e) { e.classList.remove('a11y-image-outline'); });
                     document.querySelectorAll('[data-a11y-issue-id]').forEach(function(e) { e.removeAttribute('data-a11y-issue-id'); });
-                    document.querySelectorAll('[data-a11y-manual-id]').forEach(function(e) { e.removeAttribute('data-a11y-manual-id'); });
                     document.querySelectorAll('[data-a11y-image-id]').forEach(function(e) { e.removeAttribute('data-a11y-image-id'); });
                     document.getElementById('a11y-output').innerHTML = '<div style="color:green">✅ Highlights cleared</div>';
                 };
