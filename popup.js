@@ -153,12 +153,13 @@ document.addEventListener('DOMContentLoaded', function() {
           issueNum++;
         }
 
-        const container = document.querySelector('main') || document.body;
+        const container = document.body;
         const issues = [];
         let issueNum = 1;
 
         // Ambiguous link text, empty links, etc.
         container.querySelectorAll('a').forEach(a => {
+          if (a.closest('#a11y-panel')) return;
           const txt = (a.innerText||'').trim().toLowerCase();
           if (['click here','here','learn more','more','read more','details','this page'].includes(txt)) {
             logIssue({
@@ -188,6 +189,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
         // Form controls missing labels, required fields not marked
         container.querySelectorAll('input,select,textarea').forEach(el => {
+          if (el.closest('#a11y-panel')) return;
           let label;
           if (el.id) label = container.querySelector(`label[for="${el.id}"]`);
           if (!label && !el.closest('label') && !el.getAttribute('aria-label') && !el.getAttribute('aria-labelledby')) {
@@ -210,6 +212,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
         // Tables missing <th>
         container.querySelectorAll('table').forEach(tbl => {
+          if (tbl.closest('#a11y-panel')) return;
           if (!tbl.querySelector('th')) {
             logIssue({
               violation: 'Table missing header cells (<th>)',
@@ -222,6 +225,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
         // Empty headings
         container.querySelectorAll('h1,h2,h3,h4,h5,h6').forEach(h => {
+          if (h.closest('#a11y-panel')) return;
           if (!h.innerText.trim()) {
             logIssue({
               violation: 'Empty heading',
@@ -234,6 +238,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
         // Lists without <li>
         container.querySelectorAll('ul,ol').forEach(list => {
+          if (list.closest('#a11y-panel')) return;
           if (!list.querySelector('li')) {
             logIssue({
               violation: 'List missing <li> elements',
@@ -247,7 +252,7 @@ document.addEventListener('DOMContentLoaded', function() {
         window.__A11Y_TOOLBOX_RESULTS = issues;
 
         if (!issues.length) {
-          return '<span class="a11y-issue-type">No issues found in <code>&lt;main&gt;</code>!</span>';
+          return '<span class="a11y-issue-type">No issues found on this page!</span>';
         }
         return '<ol class="a11y-issue-list">' + issues.map(issue => `
           <li>
@@ -311,9 +316,10 @@ document.addEventListener('DOMContentLoaded', function() {
           if (!s) return '';
           return (s + '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
         }
-        const container = document.querySelector('main') || document.body;
+        const container = document.body;
         const rows = [];
         container.querySelectorAll('img').forEach(img => {
+          if (img.closest('#a11y-panel')) return;
           const alt = img.getAttribute('alt');
           const altClass = !img.hasAttribute('alt')
             ? 'a11y-img-alt-missing'
@@ -326,7 +332,7 @@ document.addEventListener('DOMContentLoaded', function() {
             <td class="${altClass}">${altText}</td>
           </tr>`);
         });
-        if (!rows.length) return '<em>No images found in <code>&lt;main&gt;</code>.</em>';
+        if (!rows.length) return '<em>No images found on this page.</em>';
         return `<table class="a11y-img-table">
           <tr><th>Image Src</th><th>Alt Text</th></tr>${rows.join('')}
         </table>`;
@@ -350,9 +356,10 @@ document.addEventListener('DOMContentLoaded', function() {
           return v;
         }
         
-        const container = document.querySelector('main') || document.body;
+        const container = document.body;
         const images = [];
         container.querySelectorAll('img').forEach(img => {
+          if (img.closest('#a11y-panel')) return;
           const alt = img.getAttribute('alt');
           const altStatus = !img.hasAttribute('alt')
             ? 'Missing alt attribute'
@@ -468,8 +475,9 @@ document.addEventListener('DOMContentLoaded', function() {
     chrome.scripting.executeScript({
       target: {tabId: tabs[0].id},
       func: () => {
-        const container = document.querySelector('main') || document.body;
-        const headings = Array.from(container.querySelectorAll('h1,h2,h3,h4,h5,h6'));
+        const container = document.body;
+        const headings = Array.from(container.querySelectorAll('h1,h2,h3,h4,h5,h6'))
+          .filter(h => !h.closest('#a11y-panel'));
         if (!headings.length) return '<em>No headings (&lt;h1&gt;-&lt;h6&gt;) found on this page.</em>';
 
         let html = `<table class="heading-list-table"><tr><th>Level</th><th>Text</th></tr>`;
@@ -502,8 +510,10 @@ document.addEventListener('DOMContentLoaded', function() {
     chrome.scripting.executeScript({
       target: {tabId: tabs[0].id},
       func: () => {
-        const container = document.querySelector('main') || document.body;
-        const headings = Array.from(container.querySelectorAll('h1,h2,h3,h4,h5,h6')).map(h => {
+        const container = document.body;
+        const headings = Array.from(container.querySelectorAll('h1,h2,h3,h4,h5,h6'))
+          .filter(h => !h.closest('#a11y-panel'))
+          .map(h => {
           const text = (h.innerText||'').trim();
           const level = (h.tagName==='H1' && h.classList.contains('sr-only'))
             ? 'h1 hidden'
@@ -560,11 +570,12 @@ document.addEventListener('DOMContentLoaded', function() {
           let text = '', node;
           while ((node = walker.nextNode())) {
             if (!node.parentElement || window.getComputedStyle(node.parentElement).display === 'none') continue;
+            if (node.parentElement.closest('#a11y-panel')) continue;
             text += node.nodeValue + ' ';
           }
           return text.replace(/\s+/g, ' ').trim();
         }
-        const text = getVisibleText(document.querySelector('main') || document.body);
+        const text = getVisibleText(document.body);
 
         // simple syllable count
         function countSyllables(w) {
@@ -644,12 +655,13 @@ document.addEventListener('DOMContentLoaded', function() {
       func: async () => {
         function getLinks(el) {
           return Array.from(el.querySelectorAll('a[href]'))
+            .filter(a => !a.closest('#a11y-panel'))
             .map(a => a.href)
             .filter(h => h.startsWith('http'))
             .slice(0,25);
         }
         const broken = [];
-        const links = getLinks(document.querySelector('main') || document.body);
+        const links = getLinks(document.body);
         await Promise.all(links.map(async url => {
           try {
             const resp = await fetch(url, {method:'HEAD', mode:'no-cors'});

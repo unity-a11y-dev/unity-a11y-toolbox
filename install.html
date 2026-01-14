@@ -446,7 +446,6 @@
                         <button onclick="window.checkHeadings()" class="a11y-tool-btn">Review Headings</button>
                         <button onclick="window.checkReadability()" class="a11y-tool-btn">Check Readability</button>
                         <button onclick="window.checkBrokenLinks()" class="a11y-tool-btn">Check Broken Links</button>
-                        <button id="btn-focus-mode" onclick="window.toggleFocusMode()" class="a11y-tool-btn">Focus Main Content</button>
                         <button onclick="window.exportReports()" class="a11y-tool-btn a11y-btn-green">📥 Export Reports</button>
                         <button onclick="window.clearAll()" class="a11y-tool-btn a11y-btn-orange">Clear Highlights</button>
                     </div>
@@ -498,12 +497,6 @@
                         }
                         .a11y-issue-jump:hover {
                             background: #d4690b;
-                        }
-                        .a11y-blackout-target {
-                            opacity: 0.05 !important;
-                            filter: grayscale(100%) !important;
-                            pointer-events: none !important;
-                            transition: all 0.3s ease;
                         }
                         .a11y-image-badge {
                             position: absolute;
@@ -581,77 +574,6 @@
                     `;
                     document.head.appendChild(css);
                 }
-                
-                // Focus Main Content function
-                window.toggleFocusMode = function() {
-                    var main = document.getElementById('mainContent');
-                    if (!main) {
-                        // Try to find main by role or tag if id is missing
-                        main = document.querySelector('main') || document.querySelector('[role="main"]');
-                    }
-                    
-                    if (!main) {
-                        alert('No main content area found on this page.');
-                        return;
-                    }
-                    
-                    var isActive = document.body.classList.toggle('a11y-focus-mode');
-                    var btn = document.getElementById('btn-focus-mode');
-                    if (btn) {
-                        btn.style.background = isActive ? '#000000' : '#00214d';
-                        btn.textContent = isActive ? 'Show All Content' : 'Focus Main Content';
-                    }
-                    
-                    // Helper to toggle class
-                    function toggleBlackout(el) {
-                        if (el && el !== main && !main.contains(el) && el.id !== 'a11y-panel' && !el.classList.contains('a11y-badge')) {
-                            if (isActive) el.classList.add('a11y-blackout-target');
-                            else el.classList.remove('a11y-blackout-target');
-                        }
-                    }
-                    
-                    // 1. Target specific Sitecore components
-                    var selectors = [
-                        '.cg-c-site-header',
-                        '.cg-c-header',
-                        '.cg-c-alert-banner',
-                        '.cg-c-utilbar',
-                        '.cg-c-footer-contact',
-                        '.cg-c-footer',
-                        '.footer',
-                        'access-bar',
-                        'section[aria-label="quick links"]',
-                        '.backto-top',
-                        '.off-canvas-position-right'
-                    ];
-                    
-                    selectors.forEach(function(sel) {
-                        document.querySelectorAll(sel).forEach(toggleBlackout);
-                    });
-                    
-                    // 2. Target siblings of main (generic fallback)
-                    if (main.parentElement) {
-                        Array.from(main.parentElement.children).forEach(function(child) {
-                            if (child !== main) toggleBlackout(child);
-                        });
-                    }
-                    
-                    // 3. Target siblings of main's parent if main is wrapped (e.g. in .page-wrap)
-                    // This handles cases where header/footer are siblings of .page-wrap
-                    var parent = main.parentElement;
-                    if (parent && parent !== document.body) {
-                        Array.from(parent.parentElement.children).forEach(function(child) {
-                            if (child !== parent) toggleBlackout(child);
-                        });
-                    }
-                    
-                    var output = document.getElementById('a11y-output');
-                    if (isActive) {
-                        output.innerHTML = '<div style="color:#00214d;font-weight:bold">🎯 Focus Mode Active</div><div>Non-main content has been dimmed.</div>';
-                    } else {
-                        output.innerHTML = '<div style="color:#00214d">Focus Mode Deactivated</div>';
-                    }
-                };
                 
                 // Global variables to store test results
                 window.a11yResults = {
@@ -785,7 +707,7 @@
                         issueNumber++;
                     }
                     
-                    var container = document.querySelector('main') || document.body;
+                    var container = document.body;
                     
                     // Check links
                     container.querySelectorAll('a').forEach(function(a) {
@@ -885,7 +807,7 @@
                     // Display results
                     setTimeout(function() {
                         if (issues.length === 0) {
-                            output.innerHTML = '<span style="color:green;font-weight:bold">✅ No issues found in &lt;main&gt;!</span>';
+                            output.innerHTML = '<span style="color:green;font-weight:bold">✅ No issues found on this page!</span>';
                         } else {
                             var html = '<div style="margin-bottom:10px;font-weight:bold;color:#ba5803">' + issues.length + ' issue(s) found:</div>';
                             html += '<ol style="margin:0;padding-left:20px;font-size:11px">';
@@ -945,13 +867,13 @@
                     document.querySelectorAll('.a11y-image-outline').forEach(function(e) { e.classList.remove('a11y-image-outline'); });
                     document.querySelectorAll('[data-a11y-image-id]').forEach(function(e) { e.removeAttribute('data-a11y-image-id'); });
 
-                    var container = document.querySelector('main') || document.body;
+                    var container = document.body;
                     var images = Array.from(container.querySelectorAll('img')).filter(function(img) {
                         return !img.closest('#a11y-panel');
                     });
                     
                     if (images.length === 0) {
-                        output.innerHTML = '<em>No images found in &lt;main&gt;.</em>';
+                        output.innerHTML = '<em>No images found on this page.</em>';
                         window.a11yResults.images = [];
                         return;
                     }
@@ -1009,7 +931,7 @@
                 // Review Headings function
                 window.checkHeadings = function() {
                     var output = document.getElementById('a11y-output');
-                    var container = document.querySelector('main') || document.body;
+                    var container = document.body;
                     var headings = Array.from(container.querySelectorAll('h1, h2, h3, h4, h5, h6')).filter(function(h) {
                         return !h.closest('#a11y-panel');
                     });
@@ -1066,7 +988,7 @@
 
                 // Copy AI Prompt function
                 window.copyAIPrompt = function() {
-                    var text = window.getPageText(document.querySelector('main') || document.body);
+                    var text = window.getPageText(document.body);
                     // Truncate if extremely long to avoid clipboard issues, though usually fine
                     if (text.length > 15000) text = text.substring(0, 15000) + '... [truncated]';
 
@@ -1185,7 +1107,7 @@
                         return suggestions;
                     }
                     
-                    var text = window.getPageText(document.querySelector('main') || document.body);
+                    var text = window.getPageText(document.body);
                     var sentences = text.split(/[.!?]+/).filter(Boolean);
                     var words = text.match(/\b\w+\b/g) || [];
                     var syllables = words.reduce(function(sum, w) { return sum + countSyllables(w); }, 0);
@@ -1324,7 +1246,7 @@
                             .slice(0, 25);
                     }
                     
-                    var container = document.querySelector('main') || document.body;
+                    var container = document.body;
                     var links = getLinks(container);
                     var broken = [];
                     var checked = 0;
