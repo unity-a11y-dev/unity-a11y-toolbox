@@ -176,6 +176,7 @@ document.addEventListener('DOMContentLoaded', function() {
         document.querySelectorAll('.a11y-highlight-badge').forEach(e => e.remove());
         document.querySelectorAll('.a11y-highlight-outline').forEach(e => e.classList.remove('a11y-highlight-outline'));
         document.querySelectorAll('[data-a11y-issue-id]').forEach(e => e.removeAttribute('data-a11y-issue-id'));
+        document.querySelectorAll('[data-a11y-issue-ids]').forEach(e => e.removeAttribute('data-a11y-issue-ids'));
 
         function logIssue(obj, node) {
           obj.id = issueNum;
@@ -191,7 +192,9 @@ document.addEventListener('DOMContentLoaded', function() {
             badge.setAttribute('role', 'note');
             document.body.appendChild(badge);
             node.classList.add('a11y-highlight-outline');
-            node.setAttribute('data-a11y-issue-id', issueNum);
+            const prev = node.getAttribute('data-a11y-issue-ids');
+            node.setAttribute('data-a11y-issue-ids', prev ? (prev + ' ' + issueNum) : String(issueNum));
+            if (!node.hasAttribute('data-a11y-issue-id')) node.setAttribute('data-a11y-issue-id', issueNum);
           }
           issueNum++;
         }
@@ -329,21 +332,29 @@ document.addEventListener('DOMContentLoaded', function() {
 
   // --- Popup: Focus/scroll to issue when number clicked ---
   document.getElementById('results').addEventListener('click', e => {
-  if (e.target.classList.contains('a11y-issue-jump')) {
-    const issueId = e.target.getAttribute('data-issue-id');
+  const btn = e.target.closest && e.target.closest('.a11y-issue-jump');
+  if (btn) {
+    const issueId = btn.getAttribute('data-issue-id');
     chrome.tabs.query({active: true, currentWindow: true}, tabs => {
+      if (!tabs || !tabs[0]) return;
       chrome.scripting.executeScript({
         target: {tabId: tabs[0].id},
         args: [issueId],
         func: id => {
-          const el = document.querySelector(`[data-a11y-issue-id="${id}"]`);
+          const el = document.querySelector(`[data-a11y-issue-id="${id}"], [data-a11y-issue-ids~="${id}"]`);
           if (el) {
             el.scrollIntoView({behavior: 'smooth', block: 'center'});
             // Make non-focusable elements programmatically focusable.
-            if (!el.hasAttribute('tabindex')) el.setAttribute('tabindex', '-1');
+            const hadTabindex = el.hasAttribute('tabindex');
+            const prevTabindex = el.getAttribute('tabindex');
+            if (!hadTabindex) el.setAttribute('tabindex', '-1');
             if (typeof el.focus === 'function') el.focus({preventScroll: true});
             el.classList.add('a11y-highlight-focus');
-            setTimeout(() => el.classList.remove('a11y-highlight-focus'), 1200);
+            setTimeout(() => {
+              el.classList.remove('a11y-highlight-focus');
+              if (!hadTabindex) el.removeAttribute('tabindex');
+              else if (prevTabindex !== null) el.setAttribute('tabindex', prevTabindex);
+            }, 1200);
           }
         }
       });

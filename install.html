@@ -462,6 +462,18 @@
                 
                 document.body.appendChild(panel);
                 window.a11yPanel = panel;
+
+                // Handle issue-jump clicks via event delegation (avoids reliance on inline onclick).
+                panel.addEventListener('click', function(e) {
+                    var btn = e.target && e.target.closest ? e.target.closest('.a11y-issue-jump') : null;
+                    if (!btn) return;
+                    var raw = btn.getAttribute('data-issue-id');
+                    if (!raw) return;
+                    var id = parseInt(raw, 10);
+                    if (!isNaN(id) && typeof window.jumpToIssue === 'function') {
+                        window.jumpToIssue(id);
+                    }
+                });
                 
                 // Add CSS for badges and highlighting
                 if (!document.getElementById('a11y-css')) {
@@ -695,6 +707,7 @@
                     document.querySelectorAll('.a11y-badge').forEach(function(e) { e.remove(); });
                     document.querySelectorAll('.a11y-outline').forEach(function(e) { e.classList.remove('a11y-outline'); });
                     document.querySelectorAll('[data-a11y-issue-id]').forEach(function(e) { e.removeAttribute('data-a11y-issue-id'); });
+                    document.querySelectorAll('[data-a11y-issue-ids]').forEach(function(e) { e.removeAttribute('data-a11y-issue-ids'); });
                     
                     function logIssue(obj, element) {
                         obj.id = issueNumber;
@@ -710,7 +723,9 @@
                             badge.setAttribute('role', 'note');
                             document.body.appendChild(badge);
                             element.classList.add('a11y-outline');
-                            element.setAttribute('data-a11y-issue-id', issueNumber);
+                            var prev = element.getAttribute('data-a11y-issue-ids');
+                            element.setAttribute('data-a11y-issue-ids', prev ? (prev + ' ' + issueNumber) : String(issueNumber));
+                            if (!element.hasAttribute('data-a11y-issue-id')) element.setAttribute('data-a11y-issue-id', issueNumber);
                         }
                         issueNumber++;
                     }
@@ -821,7 +836,7 @@
                             html += '<ul style="list-style:none;margin:0;padding-left:0;font-size:11px">';
                             issues.forEach(function(issue) {
                                 html += '<li style="margin:8px 0;line-height:1.4">';
-                                html += '<button type="button" class="a11y-issue-jump" aria-label="Jump to issue ' + issue.id + '" onclick="window.jumpToIssue(' + issue.id + ')">' + issue.id + '</button>';
+                                html += '<button type="button" class="a11y-issue-jump" data-issue-id="' + issue.id + '" aria-label="Jump to issue ' + issue.id + '">' + issue.id + '</button>';
                                 html += '<strong>' + esc(issue.violation) + '</strong><br>';
                                 html += '<div style="font-family:monospace;background:#f0f0f0;padding:2px 4px;margin:2px 0;border-radius:2px;word-break:break-all">' + esc(issue.snippet) + '</div>';
                                 html += '<small style="color:#666">WCAG: ' + issue.wcag + '</small>';
@@ -835,15 +850,19 @@
                 
                 // Jump to issue function
                 window.jumpToIssue = function(issueId) {
-                    var element = document.querySelector('[data-a11y-issue-id="' + issueId + '"]');
+                    var element = document.querySelector('[data-a11y-issue-id="' + issueId + '"], [data-a11y-issue-ids~="' + issueId + '"]');
                     if (element) {
                         element.scrollIntoView({ behavior: 'smooth', block: 'center' });
                         // Make non-focusable elements programmatically focusable.
-                        if (!element.hasAttribute('tabindex')) element.setAttribute('tabindex', '-1');
+                        var hadTabindex = element.hasAttribute('tabindex');
+                        var prevTabindex = element.getAttribute('tabindex');
+                        if (!hadTabindex) element.setAttribute('tabindex', '-1');
                         if (typeof element.focus === 'function') element.focus({ preventScroll: true });
                         element.classList.add('a11y-focus');
                         setTimeout(function() {
                             element.classList.remove('a11y-focus');
+                            if (!hadTabindex) element.removeAttribute('tabindex');
+                            else if (prevTabindex !== null) element.setAttribute('tabindex', prevTabindex);
                         }, 1200);
                     }
                 };
