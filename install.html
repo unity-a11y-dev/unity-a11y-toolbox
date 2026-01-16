@@ -446,8 +446,7 @@
                     <div style="font-size:11px;color:#666;margin-bottom:15px;border-bottom:1px solid #eee;padding-bottom:5px">
                         Platform: <strong>${detectedCMS}</strong>
                     </div>
-                    <button onclick="document.getElementById('a11y-panel').remove(); window.a11yPanel=null;" 
-                            class="a11y-close-btn" aria-label="Close Accessibility Toolbox">×</button>
+                    <button type="button" class="a11y-close-btn" aria-label="Close Accessibility Toolbox">×</button>
                     <div style="display:grid;gap:8px">
                         <button onclick="window.findIssues()" class="a11y-tool-btn">Review Content Issues</button>
                         <button onclick="window.checkImages()" class="a11y-tool-btn">Review Images</button>
@@ -459,9 +458,23 @@
                     </div>
                     <div id="a11y-output" style="margin-top:15px;max-height:300px;overflow-y:auto;border-top:1px solid #ddd;padding-top:10px;font-size:12px" role="status" aria-live="polite">Ready to test!</div>
                 `;
-                
+
+                window.__a11yPrevFocus = document.activeElement;
                 document.body.appendChild(panel);
                 window.a11yPanel = panel;
+
+                var closeBtn = panel.querySelector('.a11y-close-btn');
+                if (closeBtn) {
+                    closeBtn.addEventListener('click', function() {
+                        try { panel.remove(); } catch (e) {}
+                        window.a11yPanel = null;
+                        if (window.__a11yPrevFocus && typeof window.__a11yPrevFocus.focus === 'function') {
+                            try { window.__a11yPrevFocus.focus(); } catch (e) {}
+                        }
+                        window.__a11yPrevFocus = null;
+                    });
+                    try { closeBtn.focus(); } catch (e) {}
+                }
 
                 // Handle issue-jump clicks via event delegation (avoids reliance on inline onclick).
                 panel.addEventListener('click', function(e) {
@@ -514,9 +527,16 @@
                             border-radius: 3px;
                             cursor: pointer;
                             font-size: 11px;
+                            min-width: 24px;
+                            min-height: 24px;
                         }
                         .a11y-issue-jump:hover {
                             background: #d4690b;
+                        }
+                        .a11y-issue-jump:focus,
+                        .a11y-issue-jump:focus-visible {
+                            outline: 3px solid #00214d;
+                            outline-offset: 2px;
                         }
                         .a11y-image-badge {
                             position: absolute;
@@ -583,6 +603,8 @@
                             border-radius: 3px;
                             font-size: 16px;
                             line-height: 1;
+                            min-width: 24px;
+                            min-height: 24px;
                         }
                         .a11y-close-btn:hover {
                             background: #c82333;

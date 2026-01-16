@@ -234,13 +234,14 @@ b {
   line-height: 1;
   box-shadow: none;
   border-radius: 0;
-  outline: none;
   display: inline-block;
 }
-.a11y-issue-jump:focus .a11y-popup-badge {
-  outline: 2px solid #ffd700;
+.a11y-issue-jump:focus,
+.a11y-issue-jump:focus-visible {
+  outline: 3px solid #00214d;
+  outline-offset: 2px;
 }
-.a11y-issue-jump:hover .a11y-popup-badge {
+.a11y-issue-jump:hover {
   background: #ffd700;
   color: #00214d;
 }
@@ -264,7 +265,6 @@ b {
   border-width: 2px;
   border-style: solid;
   border-color: #fff;
-  outline: none;
 }
 .heading-list-empty {
   color: #94343e;
