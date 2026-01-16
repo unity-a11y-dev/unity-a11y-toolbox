@@ -113,6 +113,16 @@ b {
   margin-bottom: 9px;
 }
 
+.a11y-issue-list {
+  list-style: none;
+  padding-left: 0;
+  margin: 8px 0 0 0;
+}
+
+.a11y-issue-list > li {
+  margin: 0 0 10px 0;
+}
+
 .a11y-issue-type {
   font-weight: bold;
   color: #94343e;

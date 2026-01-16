@@ -297,7 +297,7 @@ document.addEventListener('DOMContentLoaded', function() {
         if (!issues.length) {
           return '<span class="a11y-issue-type">No issues found on this page!</span>';
         }
-        return '<ol class="a11y-issue-list">' + issues.map(issue => `
+        return '<ul class="a11y-issue-list">' + issues.map(issue => `
           <li>
             <button type="button" class="a11y-popup-badge a11y-issue-jump" data-issue-id="${issue.id}"
               aria-label="Jump to issue ${issue.id}">${issue.id}</button>
@@ -305,7 +305,7 @@ document.addEventListener('DOMContentLoaded', function() {
             <span class="a11y-issue-snippet">${esc(issue.snippet)}</span>
             <span class="a11y-issue-wcag">WCAG: ${issue.wcag}</span>
           </li>
-        `).join('') + '</ol>';
+        `).join('') + '</ul>';
       }
     }, results => {
       if (chrome.runtime.lastError) {
@@ -339,6 +339,8 @@ document.addEventListener('DOMContentLoaded', function() {
           const el = document.querySelector(`[data-a11y-issue-id="${id}"]`);
           if (el) {
             el.scrollIntoView({behavior: 'smooth', block: 'center'});
+            // Make non-focusable elements programmatically focusable.
+            if (!el.hasAttribute('tabindex')) el.setAttribute('tabindex', '-1');
             if (typeof el.focus === 'function') el.focus({preventScroll: true});
             el.classList.add('a11y-highlight-focus');
             setTimeout(() => el.classList.remove('a11y-highlight-focus'), 1200);

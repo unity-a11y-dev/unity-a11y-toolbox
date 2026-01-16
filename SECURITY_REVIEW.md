@@ -34,6 +34,10 @@ User opens the extension popup and can run these actions against the active tab:
 ### 3.2 Install page (optional)
 If you run the Node server, it serves `install.html`, which generates a bookmarklet. The bookmarklet injects an “A11y Toolbox” panel into the current page and provides similar checks.
 
+Notes:
+- The install page no longer includes an AI/LLM prompt generator.
+- Readability guidance is rule-based and generated locally.
+
 ## 4) Languages / frameworks / dependencies
 ### Languages
 - JavaScript (extension logic + server)
@@ -82,10 +86,15 @@ This is the key area for security review.
 
 ### 7.1 Broken link checks
 - The extension performs `fetch(url, { method: 'HEAD', mode: 'no-cors' })` against up to 25 page links to detect potential broken links.
+- The bookmarklet-based tool (from `install.html`) performs a similar `HEAD` check.
 - This generates outbound requests to the linked domains, initiated by user action.
 
 ### 7.2 Readability recommendations (local-only)
 - The extension provides rule-based readability recommendations locally without sending page text off-device.
+
+### 7.3 Install page outbound links
+- `install.html` contains informational links (WCAG quick reference, WebAIM, WAVE, etc.) that open in new tabs if clicked.
+- No remote JavaScript is loaded by the install page.
 
 ## 8) Server component (optional)
 - [server.js](server.js) runs a basic Express static file server and serves only local files from the repo directory.
@@ -99,16 +108,20 @@ A quick review did **not** find these patterns in the codebase:
 - persistent browser storage usage (e.g., `chrome.storage`, `localStorage`)
 
 Items that *do* warrant attention:
-- Hardcoded third-party API credential (see Section 7.2).
 - Outbound link-check requests (see Section 7.1) may be restricted in some environments.
+- Bookmarklets execute JavaScript in the context of the current page; distribution and usage should be controlled by policy/training if bookmarklets are permitted.
 
 ## 10) Recommended verification steps for security team
 - Review [manifest.json](manifest.json) for declared permissions.
 - Confirm all outbound destinations:
-  - No LLM endpoints in the local-only configuration
+  - No LLM/AI endpoints in the local-only configuration
   - link-check `HEAD` requests
 - Validate that no data is stored persistently.
 - Run the extension in a test Chrome profile and inspect network activity via DevTools (Service Worker / Extension views).
+
+Bookmarklet-specific validation (if approving `install.html` usage):
+- Confirm the generated bookmarklet is hosted/distributed only from trusted internal locations.
+- Confirm no remote code loading is added (bookmarklet should remain self-contained).
 
 ## 11) Approval recommendation (current state)
 - Review and confirm the remaining outbound behavior meets policy (broken-link `HEAD` checks).
