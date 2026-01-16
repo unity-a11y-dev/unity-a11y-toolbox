@@ -79,7 +79,8 @@ button {
   transition: background 0.15s, outline 0.15s;
 }
 
-button:focus {
+button:focus,
+button:focus-visible {
   outline: 3px solid #00214d;
   outline-offset: 2px;
   background: #ba5803
