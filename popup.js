@@ -12,7 +12,7 @@ function escCsv(s) {
 }
 
 // --- OpenAI Configuration (set your API key here) ---
-const OPENAI_API_KEY = 'sk-REDACTED';
+const OPENAI_API_KEY = '';
 const OPENAI_MODEL = 'gpt-4';
 
 // Simplify text to grade 6 using OpenAI
