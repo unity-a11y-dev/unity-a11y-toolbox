@@ -1,1 +1,14 @@
 /save/
+
+# Node dependencies
+/node_modules/
+
+# Lockfile (ignore if you don't want to commit it)
+/package-lock.json
+
+# Local scripts (ignore if you don't want to commit them)
+/scripts/
+
+# Generated reports
+/PRODUCT_ACCESSIBILITY_COMPLIANCE_REPORT.md
+/SECURITY_REVIEW.docx
