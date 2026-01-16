@@ -818,16 +818,16 @@
                             output.innerHTML = '<span style="color:green;font-weight:bold">✅ No issues found on this page!</span>';
                         } else {
                             var html = '<div style="margin-bottom:10px;font-weight:bold;color:#ba5803">' + issues.length + ' issue(s) found:</div>';
-                            html += '<ol style="margin:0;padding-left:20px;font-size:11px">';
+                            html += '<ul style="list-style:none;margin:0;padding-left:0;font-size:11px">';
                             issues.forEach(function(issue) {
                                 html += '<li style="margin:8px 0;line-height:1.4">';
-                                html += '<button class="a11y-issue-jump" onclick="window.jumpToIssue(' + issue.id + ')">' + issue.id + '</button>';
+                                html += '<button type="button" class="a11y-issue-jump" aria-label="Jump to issue ' + issue.id + '" onclick="window.jumpToIssue(' + issue.id + ')">' + issue.id + '</button>';
                                 html += '<strong>' + esc(issue.violation) + '</strong><br>';
                                 html += '<div style="font-family:monospace;background:#f0f0f0;padding:2px 4px;margin:2px 0;border-radius:2px;word-break:break-all">' + esc(issue.snippet) + '</div>';
                                 html += '<small style="color:#666">WCAG: ' + issue.wcag + '</small>';
                                 html += '</li>';
                             });
-                            html += '</ol>';
+                            html += '</ul>';
                             output.innerHTML = html;
                         }
                     }, 100);
@@ -838,9 +838,9 @@
                     var element = document.querySelector('[data-a11y-issue-id="' + issueId + '"]');
                     if (element) {
                         element.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                        if (typeof element.focus === 'function') {
-                            element.focus({ preventScroll: true });
-                        }
+                        // Make non-focusable elements programmatically focusable.
+                        if (!element.hasAttribute('tabindex')) element.setAttribute('tabindex', '-1');
+                        if (typeof element.focus === 'function') element.focus({ preventScroll: true });
                         element.classList.add('a11y-focus');
                         setTimeout(function() {
                             element.classList.remove('a11y-focus');

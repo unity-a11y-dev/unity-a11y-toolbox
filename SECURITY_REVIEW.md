@@ -1,6 +1,7 @@
 # Security Review Packet — A11y Toolbox
 
-**Repository:** https://github.com/unity-a11y-dev/a11y-toolbox  
+**Location:** A11y Toolbox - Bookmarklet Instructions: https://a11y-toolbox-ca6aa78660b3.herokuapp.com/
+Code archive also provided. 
 **Workspace/Build Artifact Type:** Chrome Extension (Manifest V3) + optional Node/Express static server for an installation page
 
 ## 1) Summary (What this is)
@@ -35,7 +36,7 @@ User opens the extension popup and can run these actions against the active tab:
 If you run the Node server, it serves `install.html`, which generates a bookmarklet. The bookmarklet injects an “A11y Toolbox” panel into the current page and provides similar checks.
 
 Notes:
-- The install page no longer includes an AI/LLM prompt generator.
+- The install page does not include an AI/LLM prompt generator. We would like to integrate with the secure version of CoPilot for this.
 - Readability guidance is rule-based and generated locally.
 
 ## 4) Languages / frameworks / dependencies
@@ -82,7 +83,7 @@ From [manifest.json](manifest.json):
 - Exports are generated locally and downloaded by the user as CSV/TXT.
 
 ## 7) Network activity (outbound requests)
-This is the key area for security review.
+This is the key area for security review due to the broken link checker.
 
 ### 7.1 Broken link checks
 - The extension performs `fetch(url, { method: 'HEAD', mode: 'no-cors' })` against up to 25 page links to detect potential broken links.
@@ -107,22 +108,11 @@ A quick review did **not** find these patterns in the codebase:
 - remote script injection via `<script src="https://...">`
 - persistent browser storage usage (e.g., `chrome.storage`, `localStorage`)
 
-Items that *do* warrant attention:
+Considerations:
 - Outbound link-check requests (see Section 7.1) may be restricted in some environments.
-- Bookmarklets execute JavaScript in the context of the current page; distribution and usage should be controlled by policy/training if bookmarklets are permitted.
-
-## 10) Recommended verification steps for security team
-- Review [manifest.json](manifest.json) for declared permissions.
-- Confirm all outbound destinations:
-  - No LLM/AI endpoints in the local-only configuration
-  - link-check `HEAD` requests
-- Validate that no data is stored persistently.
-- Run the extension in a test Chrome profile and inspect network activity via DevTools (Service Worker / Extension views).
+- Bookmarklets execute JavaScript in the context of the current page.
 
 Bookmarklet-specific validation (if approving `install.html` usage):
-- Confirm the generated bookmarklet is hosted/distributed only from trusted internal locations.
-- Confirm no remote code loading is added (bookmarklet should remain self-contained).
+- The generated bookmarklet is hosted/distributed only from trusted internal locations.
+- No remote code loading is added (bookmarklet remains self-contained).
 
-## 11) Approval recommendation (current state)
-- Review and confirm the remaining outbound behavior meets policy (broken-link `HEAD` checks).
-- If outbound checks are not permitted, consider disabling the broken-link feature for the approved build.
