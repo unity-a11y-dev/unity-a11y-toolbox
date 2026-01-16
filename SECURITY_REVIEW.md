@@ -84,17 +84,9 @@ This is the key area for security review.
 - The extension performs `fetch(url, { method: 'HEAD', mode: 'no-cors' })` against up to 25 page links to detect potential broken links.
 - This generates outbound requests to the linked domains, initiated by user action.
 
-### 7.2 LLM (OpenAI) text simplification — IMPORTANT
-- The extension includes code to send extracted page text to `https://api.openai.com/v1/chat/completions`.
-- **Current repository state includes a hardcoded API key string in `popup.js`.**
-
-**Security impact:**
-- Any hardcoded API key in a client-side extension is effectively public and must be treated as compromised.
-- Page text may include sensitive information (PII/PHI/internal content). Sending it to a third party may violate policy depending on your organization’s data rules.
-
-**Required remediation before approval (recommended):**
-- Remove the hardcoded key from source control and rotate/revoke the leaked key immediately.
-- Disable or remove the LLM feature for production approval, OR route requests through an approved internal service with logging/controls, OR implement a user-supplied key that is never committed (still policy-dependent).
+### 7.2 LLM (OpenAI) text simplification
+- The approved/local-only configuration should not include any third-party LLM calls.
+- The extension can provide rule-based readability recommendations locally without sending page text off-device.
 
 ## 8) Server component (optional)
 - [server.js](server.js) runs a basic Express static file server and serves only local files from the repo directory.
@@ -120,5 +112,5 @@ Items that *do* warrant attention:
 - Run the extension in a test Chrome profile and inspect network activity via DevTools (Service Worker / Extension views).
 
 ## 11) Approval recommendation (current state)
-- **Not recommended for approval as-is** due to the hardcoded API key and third-party text transmission capability.
-- **Likely approvable** after removing/locking down the LLM feature and confirming outbound network behavior meets policy.
+- Review and confirm the remaining outbound behavior meets policy (broken-link `HEAD` checks).
+- If outbound checks are not permitted, consider disabling the broken-link feature for the approved build.

@@ -11,43 +11,17 @@ function escCsv(s) {
   return v;
 }
 
-// --- OpenAI Configuration (set your API key here) ---
-const OPENAI_API_KEY = '';
-const OPENAI_MODEL = 'gpt-4';
-
-// Simplify text to grade 6 using OpenAI
-async function simplifyToGrade6(text) {
-  const prompt = [
-    "Rewrite this so it reads at a U.S. 6th-grade reading level.",
-    "Maintain the meaning, but use simpler words and shorter sentences.",
-    "",
-    text
-  ].join('\n');
-  const resp = await fetch('https://api.openai.com/v1/chat/completions', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': `Bearer ${OPENAI_API_KEY}`
-    },
-    body: JSON.stringify({
-      model: OPENAI_MODEL,
-      messages: [{ role: 'user', content: prompt }],
-      temperature: 0.7
-    })
-  });
-  const data = await resp.json();
-  return data.choices[0].message.content.trim();
+function countSyllables(word) {
+  const w = String(word || '')
+    .toLowerCase()
+    .replace(/(?:[^laeiouy]es|ed|[^laeiouy]e)$/, '')
+    .replace(/^y/, '');
+  const matches = w.match(/[aeiouy]{1,2}/g);
+  return matches ? matches.length : 1;
 }
 
 // Calculate Flesch-Kincaid grade level for arbitrary text
 function calculateFleschKincaid(text) {
-  function countSyllables(word) {
-    word = word.toLowerCase()
-      .replace(/(?:[^laeiouy]es|ed|[^laeiouy]e)$/, '')
-      .replace(/^y/, '');
-    const matches = word.match(/[aeiouy]{1,2}/g);
-    return matches ? matches.length : 1;
-  }
   const sentences = text.split(/[.!?]+/).filter(Boolean);
   const words = text.match(/\b\w+\b/g) || [];
   const syllables = words.reduce((sum, w) => sum + countSyllables(w), 0);
@@ -55,6 +29,75 @@ function calculateFleschKincaid(text) {
   const numWords = Math.max(words.length, 1);
   let grade = 0.39 * (numWords / numSentences) + 11.8 * (syllables / numWords) - 15.59;
   return Math.round(grade * 10) / 10;
+}
+
+function buildReadabilityRecommendations(text, currentGrade, targetGrade = 6) {
+  const trimmed = String(text || '').replace(/\s+/g, ' ').trim();
+  const limited = trimmed.length > 20000 ? trimmed.slice(0, 20000) : trimmed;
+
+  const sentences = limited
+    .split(/[.!?]+/)
+    .map(s => s.trim())
+    .filter(Boolean);
+  const words = limited.match(/\b[\w']+\b/g) || [];
+
+  const sentenceWordCounts = sentences.map(s => ({
+    sentence: s,
+    words: (s.match(/\b[\w']+\b/g) || []).length
+  }));
+
+  const totalWords = words.length;
+  const totalSentences = Math.max(sentences.length, 1);
+  const avgWordsPerSentence = totalWords ? (totalWords / totalSentences) : 0;
+
+  const complexWords = words
+    .map(w => w.replace(/[^a-zA-Z']/g, ''))
+    .filter(Boolean)
+    .map(w => w.toLowerCase())
+    .filter(w => w.length > 2)
+    .filter(w => countSyllables(w) >= 3);
+  const complexWordRatio = totalWords ? (complexWords.length / totalWords) : 0;
+
+  const complexFreq = new Map();
+  for (const w of complexWords) complexFreq.set(w, (complexFreq.get(w) || 0) + 1);
+  const topComplexWords = Array.from(complexFreq.entries())
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 10)
+    .map(([w, n]) => ({ word: w, count: n }));
+
+  const longestSentences = sentenceWordCounts
+    .slice()
+    .sort((a, b) => b.words - a.words)
+    .slice(0, 5)
+    .filter(s => s.words >= 20);
+
+  const recommendations = [];
+  if (Number.isFinite(currentGrade) && currentGrade > targetGrade) {
+    recommendations.push(`Target grade ${targetGrade}: reduce by about ${(currentGrade - targetGrade).toFixed(1)} grade level(s).`);
+  }
+  if (avgWordsPerSentence > 15) {
+    recommendations.push(`Shorten sentences (average is ${avgWordsPerSentence.toFixed(1)} words/sentence). Aim for ~12–15.`);
+  } else {
+    recommendations.push('Keep sentences short (aim for ~12–15 words/sentence).');
+  }
+  if (complexWordRatio > 0.12) {
+    recommendations.push(`Replace complex words (3+ syllables). About ${(complexWordRatio * 100).toFixed(1)}% of words are complex.`);
+  } else {
+    recommendations.push('Use simpler words when possible (avoid 3+ syllable words).');
+  }
+  recommendations.push('Use active voice and prefer common verbs over nominalizations (e.g., “use” vs “utilization”).');
+  recommendations.push('Remove extra qualifiers and long prepositional phrases (e.g., “in order to” → “to”).');
+  recommendations.push('Use bullets and headings to break dense paragraphs.');
+
+  return {
+    totalWords,
+    totalSentences: sentences.length,
+    avgWordsPerSentence,
+    complexWordRatio,
+    topComplexWords,
+    longestSentences,
+    recommendations
+  };
 }
 
 // Wait for DOM to be fully loaded
@@ -577,25 +620,7 @@ document.addEventListener('DOMContentLoaded', function() {
         }
         const text = getVisibleText(document.body);
 
-        // simple syllable count
-        function countSyllables(w) {
-          w = w.toLowerCase()
-            .replace(/(?:[^laeiouy]es|ed|[^laeiouy]e)$/, '')
-            .replace(/^y/, '');
-          const m = w.match(/[aeiouy]{1,2}/g);
-          return m ? m.length : 1;
-        }
-
-        const sentences = text.split(/[.!?]+/).filter(Boolean);
-        const words = text.match(/\b\w+\b/g) || [];
-        const syllables = words.reduce((sum, w) => sum + countSyllables(w), 0);
-
-        const numSent = Math.max(sentences.length, 1);
-        const numWords = Math.max(words.length, 1);
-        let grade = 0.39 * (numWords / numSent) + 11.8 * (syllables / numWords) - 15.59;
-        grade = Math.round(grade * 10) / 10;
-
-        return { grade, text };
+        return { text, title: document.title?.trim() || null };
       }
     }, (injectResults) => {
       // guard against undefined / empty result
@@ -605,43 +630,50 @@ document.addEventListener('DOMContentLoaded', function() {
         return;
       }
 
-      const { grade, text } = injectResults[0].result;
+      const { text } = injectResults[0].result;
+      const grade = calculateFleschKincaid(text);
+      const rec = buildReadabilityRecommendations(text, grade, 6);
       const analysisEl = document.getElementById('analysisResults');
+
       analysisEl.innerHTML = `Flesch-Kincaid Grade Level: <b>${grade}</b>`;
 
-      // remove any previous simplify UI
-      const old = document.getElementById('simplifySection');
+      const old = document.getElementById('readabilityRecommendations');
       if (old) old.remove();
 
-      // inject simplify UI
       const section = document.createElement('div');
-      section.id = 'simplifySection';
-      section.innerHTML = `
-        <button id="simplifyContent" style="margin-top:8px;">
-          Simplify content to Grade 6
-        </button>
-        <div id="simplifyResults" style="margin-top:8px;"></div>
-      `;
-      analysisEl.parentElement.appendChild(section);
+      section.id = 'readabilityRecommendations';
 
-      document.getElementById('simplifyContent').addEventListener('click', async () => {
-        const out = document.getElementById('simplifyResults');
-        out.textContent = 'Simplifying content…';
-        try {
-          const simplified = await simplifyToGrade6(text);
-          const newGrade = calculateFleschKincaid(simplified);
-          const blob = new Blob([simplified], {type: 'text/plain'});
-          const url = URL.createObjectURL(blob);
-          out.innerHTML = `
-            <p>New Flesch-Kincaid Grade Level: <b>${newGrade}</b></p>
-            <a href="${url}" download="simplified-content.txt">
-              Download Simplified Content
-            </a>
-          `;
-        } catch (err) {
-          out.innerHTML = `<p style="color:red;">Error: ${err.message}</p>`;
-        }
-      });
+      const longestHtml = rec.longestSentences.length
+        ? '<details style="margin-top:8px;"><summary>Longest sentences (consider splitting)</summary><ol style="margin:8px 0 0 18px;">' +
+          rec.longestSentences
+            .map(s => `<li><b>${s.words} words</b>: ${esc(s.sentence.slice(0, 220))}${s.sentence.length > 220 ? '…' : ''}</li>`)
+            .join('') +
+          '</ol></details>'
+        : '';
+
+      const complexHtml = rec.topComplexWords.length
+        ? '<details style="margin-top:8px;"><summary>Common complex words (consider simpler alternatives)</summary><ul style="margin:8px 0 0 18px;">' +
+          rec.topComplexWords
+            .map(w => `<li>${esc(w.word)} (${w.count})</li>`)
+            .join('') +
+          '</ul></details>'
+        : '';
+
+      section.innerHTML = `
+        <div style="margin-top:8px;">
+          <b>Recommendations to lower reading level</b>
+          <ul style="margin:8px 0 0 18px;">
+            ${rec.recommendations.map(r => `<li>${esc(r)}</li>`).join('')}
+          </ul>
+          <div style="margin-top:8px; font-size: 12px;">
+            Stats: ${rec.totalWords} words, ${rec.totalSentences} sentences, ${rec.avgWordsPerSentence.toFixed(1)} words/sentence, ${(rec.complexWordRatio * 100).toFixed(1)}% complex words.
+          </div>
+          ${longestHtml}
+          ${complexHtml}
+        </div>
+      `;
+
+      analysisEl.parentElement.appendChild(section);
     });
   });
 };
