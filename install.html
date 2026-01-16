@@ -378,9 +378,16 @@
                     var html = document.documentElement.innerHTML.toLowerCase();
                     var generator = document.querySelector('meta[name="generator"]');
                     var generatorContent = generator ? generator.content.toLowerCase() : '';
+                    var bodyClass = (document.body && document.body.className) ? String(document.body.className).toLowerCase() : '';
                     
                     // WordPress
-                    if (html.includes('wp-content') || generatorContent.includes('wordpress') || window.wp) {
+                    var hasWpGenerator = generatorContent.includes('wordpress');
+                    var hasWpApiLink = !!document.querySelector('link[rel="https://api.w.org/"]');
+                    var hasWpAssets = html.includes('/wp-content/') && html.includes('/wp-includes/');
+                    var hasWpBodyClass = /\bwp-/.test(bodyClass);
+
+                    // NOTE: Avoid using `window.wp` as a signal; many sites can define a `wp` global.
+                    if (hasWpGenerator || hasWpApiLink || hasWpAssets || hasWpBodyClass) {
                         return 'WordPress';
                     }
                     // Sitecore
