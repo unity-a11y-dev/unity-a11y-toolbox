@@ -27,7 +27,7 @@ User opens the extension popup and can run these actions against the active tab:
 - **Clear Highlights**: removes badges/outlines previously injected.
 - **Review Images / Save Image List**: lists images and alt-text status; optionally exports CSV.
 - **Flesch‑Kincaid Grade**: extracts visible text and computes reading grade.
-- **Simplify content to Grade 6**: (optional feature) sends extracted page text to an LLM endpoint for rewriting; exports simplified text as a downloaded TXT.
+- **Readability recommendations**: provides local, rule-based guidance to lower reading level (no third-party transmission).
 - **Broken Links**: checks up to 25 HTTP(S) links from the page via `HEAD` requests and reports which appear broken.
 - **Review Headings / Save Heading List**: enumerates H1–H6 text and exports CSV.
 
@@ -84,9 +84,8 @@ This is the key area for security review.
 - The extension performs `fetch(url, { method: 'HEAD', mode: 'no-cors' })` against up to 25 page links to detect potential broken links.
 - This generates outbound requests to the linked domains, initiated by user action.
 
-### 7.2 LLM (OpenAI) text simplification
-- The approved/local-only configuration should not include any third-party LLM calls.
-- The extension can provide rule-based readability recommendations locally without sending page text off-device.
+### 7.2 Readability recommendations (local-only)
+- The extension provides rule-based readability recommendations locally without sending page text off-device.
 
 ## 8) Server component (optional)
 - [server.js](server.js) runs a basic Express static file server and serves only local files from the repo directory.
@@ -106,7 +105,7 @@ Items that *do* warrant attention:
 ## 10) Recommended verification steps for security team
 - Review [manifest.json](manifest.json) for declared permissions.
 - Confirm all outbound destinations:
-  - LLM endpoint (if enabled)
+  - No LLM endpoints in the local-only configuration
   - link-check `HEAD` requests
 - Validate that no data is stored persistently.
 - Run the extension in a test Chrome profile and inspect network activity via DevTools (Service Worker / Extension views).
