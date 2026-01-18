@@ -27,7 +27,7 @@ function calculateFleschKincaid(text) {
   const syllables = words.reduce((sum, w) => sum + countSyllables(w), 0);
   const numSentences = Math.max(sentences.length, 1);
   const numWords = Math.max(words.length, 1);
-  let grade = 0.39 * (numWords / numSentences) + 11.8 * (syllables / numWords) - 15.59;
+  const grade = 0.39 * (numWords / numSentences) + 11.8 * (syllables / numWords) - 15.59;
   return Math.round(grade * 10) / 10;
 }
 
@@ -613,16 +613,15 @@ document.addEventListener('DOMContentLoaded', function() {
   });
 };
 
-  // --- Flesch-Kincaid Reading Grade Level & Simplify Content ---
+  // --- Flesch-Kincaid Reading Grade Level & Simplify Content (local-only) ---
   document.getElementById('checkReadability').onclick = () => {
   chrome.tabs.query({active: true, currentWindow: true}, tabs => {
     chrome.scripting.executeScript({
       target: {tabId: tabs[0].id},
       func: () => {
-        // extract visible text
         function getVisibleText(el) {
           if (!el) return '';
-          let walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null, false);
+          const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null, false);
           let text = '', node;
           while ((node = walker.nextNode())) {
             if (!node.parentElement || window.getComputedStyle(node.parentElement).display === 'none') continue;
@@ -631,12 +630,11 @@ document.addEventListener('DOMContentLoaded', function() {
           }
           return text.replace(/\s+/g, ' ').trim();
         }
-        const text = getVisibleText(document.body);
 
+        const text = getVisibleText(document.body);
         return { text, title: document.title?.trim() || null };
       }
     }, (injectResults) => {
-      // guard against undefined / empty result
       if (!injectResults || !injectResults.length || !injectResults[0].result) {
         document.getElementById('analysisResults').textContent =
           'Error: Could not retrieve page text for readability check.';
@@ -687,45 +685,6 @@ document.addEventListener('DOMContentLoaded', function() {
       `;
 
       analysisEl.parentElement.appendChild(section);
-    });
-  });
-};
-
-  // --- Check Number of Broken Links ---
-  document.getElementById('checkBrokenLinks').onclick = () => {
-  document.getElementById('analysisResults').innerHTML = 'Checking for broken links...';
-  chrome.tabs.query({active: true, currentWindow: true}, tabs => {
-    chrome.scripting.executeScript({
-      target: {tabId: tabs[0].id},
-      func: async () => {
-        function getLinks(el) {
-          return Array.from(el.querySelectorAll('a[href]'))
-            .filter(a => !a.closest('#a11y-panel'))
-            .map(a => a.href)
-            .filter(h => h.startsWith('http'))
-            .slice(0,25);
-        }
-        const broken = [];
-        const links = getLinks(document.body);
-        await Promise.all(links.map(async url => {
-          try {
-            const resp = await fetch(url, {method:'HEAD', mode:'no-cors'});
-            if (resp.status >= 400) broken.push(url);
-          } catch {
-            broken.push(url);
-          }
-        }));
-        return {broken, total: links.length};
-      }
-    }, results => {
-      const {broken, total} = results[0].result;
-      let html = `Broken links found: <b>${broken.length}</b> out of ${total} checked.<br>`;
-      if (broken.length) {
-        html += '<details><summary>Show Broken Links</summary><ul>' +
-          broken.map(h=>`<li><a href="${h}" target="_blank">${h}</a></li>`).join('') +
-          '</ul></details>';
-      }
-      document.getElementById('analysisResults').innerHTML = html;
     });
   });
 };

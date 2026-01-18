@@ -299,11 +299,6 @@
             </div>
             
             <div class="feature">
-                <h3>📊 Readability</h3>
-                <p>Calculates Flesch-Kincaid reading grade level to help ensure content is accessible to your target audience.</p>
-            </div>
-            
-            <div class="feature">
                 <h3>🎯 Visual Highlighting</h3>
                 <p>Highlights accessibility issues directly on the page with numbered badges for easy identification and fixes.</p>
             </div>
@@ -451,8 +446,6 @@
                         <button onclick="window.findIssues()" class="a11y-tool-btn">Review Content Issues</button>
                         <button onclick="window.checkImages()" class="a11y-tool-btn">Review Images</button>
                         <button onclick="window.checkHeadings()" class="a11y-tool-btn">Review Headings</button>
-                        <button onclick="window.checkReadability()" class="a11y-tool-btn">Check Readability</button>
-                        <button onclick="window.checkBrokenLinks()" class="a11y-tool-btn">Check Broken Links - Max 25</button>
                         <button onclick="window.exportReports()" class="a11y-tool-btn a11y-btn-green">📥 Export Reports</button>
                         <button onclick="window.clearAll()" class="a11y-tool-btn a11y-btn-orange">Clear Highlights</button>
                     </div>
@@ -630,8 +623,7 @@
                     issues: [],
                     images: [],
                     headings: [],
-                    readability: null,
-                    brokenLinks: []
+                    readability: null
                 };
                 
                 // Download function
@@ -692,297 +684,100 @@
                         });
                     }
                     
-                    // Readability
-                    report += '\n--- READABILITY ---\n';
-                    if (window.a11yResults.readability) {
-                        var r = window.a11yResults.readability;
-                        report += 'Grade Level: ' + r.grade + '\n';
-                        report += 'Assessment: ' + r.assessment + '\n';
-                        report += 'Words: ' + r.words + '\n';
-                        report += 'Sentences: ' + r.sentences + '\n';
-                        report += 'Syllables: ' + r.syllables + '\n';
-                        if (r.suggestions && r.suggestions.length > 0) {
-                            report += '\nSUGGESTIONS FOR SIMPLER TEXT:\n';
-                            r.suggestions.forEach(function(s) {
-                                report += '• ' + s + '\n';
-                            });
-                        }
-                    } else {
-                        report += 'Readability not tested.\n';
-                    }
-                    
-                    // Broken Links
-                    report += '\n--- BROKEN LINKS ---\n';
-                    if (window.a11yResults.brokenLinks.length === 0) {
-                        report += 'No broken links found.\n';
-                    } else {
-                        window.a11yResults.brokenLinks.forEach(function(link, i) {
-                            report += (i + 1) + '. ' + link + '\n';
-                        });
-                    }
-                    
                     window.downloadFile(report, filename, 'text/plain');
                     
                     var output = document.getElementById('a11y-output');
                     output.innerHTML = '<div style="color:#28a745;font-weight:bold">📥 Report downloaded: ' + filename + '</div>';
                 };
-                window.findIssues = function() {
-                    var output = document.getElementById('a11y-output');
-                    var issues = [];
-                    var issueNumber = 1;
-                    
-                    output.innerHTML = 'Analyzing page for accessibility issues...';
-                    
-                    // Clear previous
-                    document.querySelectorAll('.a11y-badge').forEach(function(e) { e.remove(); });
-                    document.querySelectorAll('.a11y-outline').forEach(function(e) { e.classList.remove('a11y-outline'); });
-                    document.querySelectorAll('[data-a11y-issue-id]').forEach(function(e) { e.removeAttribute('data-a11y-issue-id'); });
-                    document.querySelectorAll('[data-a11y-issue-ids]').forEach(function(e) { e.removeAttribute('data-a11y-issue-ids'); });
-                    
-                    function logIssue(obj, element) {
-                        obj.id = issueNumber;
-                        issues.push(obj);
-                        if (element && element.getBoundingClientRect) {
-                            var rect = element.getBoundingClientRect();
-                            var badge = document.createElement('div');
-                            badge.className = 'a11y-badge';
-                            badge.textContent = issueNumber;
-                            badge.style.top = (window.scrollY + rect.top) + 'px';
-                            badge.style.left = (window.scrollX + rect.left) + 'px';
-                            badge.setAttribute('aria-label', 'Accessibility issue number ' + issueNumber);
-                            badge.setAttribute('role', 'note');
-                            document.body.appendChild(badge);
-                            element.classList.add('a11y-outline');
-                            var prev = element.getAttribute('data-a11y-issue-ids');
-                            element.setAttribute('data-a11y-issue-ids', prev ? (prev + ' ' + issueNumber) : String(issueNumber));
-                            if (!element.hasAttribute('data-a11y-issue-id')) element.setAttribute('data-a11y-issue-id', issueNumber);
-                        }
-                        issueNumber++;
-                    }
-                    
-                    var container = document.body;
-                    
-                    // Check links
-                    container.querySelectorAll('a').forEach(function(a) {
-                        if (a.closest('#a11y-panel')) return;
-                        var txt = (a.innerText || '').trim().toLowerCase();
-                        if (['click here', 'here', 'learn more', 'more', 'read more', 'details', 'this page'].includes(txt)) {
-                            logIssue({
-                                violation: 'Ambiguous link text',
-                                snippet: a.outerHTML.slice(0, 120),
-                                wcag: '2.4.4 Link Purpose (In Context)',
-                                fix: 'Replace with descriptive link text'
-                            }, a);
-                        }
-                        if (!a.innerText.trim() && !a.querySelector('img')) {
-                            logIssue({
-                                violation: 'Empty link',
-                                snippet: a.outerHTML.slice(0, 120),
-                                wcag: '2.4.4 Link Purpose (In Context)',
-                                fix: 'Provide meaningful link text or remove the link'
-                            }, a);
-                        }
-                        if (/^(https?:\/\/|www\.)[^\s]+$/.test((a.innerText || '').trim())) {
-                            logIssue({
-                                violation: 'Link not human readable',
-                                snippet: a.outerHTML.slice(0, 120),
-                                wcag: '2.4.4 Link Purpose (In Context)',
-                                fix: 'Replace link text with meaningful description'
-                            }, a);
-                        }
-                    });
-                    
-                    // Check form controls
-                    container.querySelectorAll('input, select, textarea').forEach(function(el) {
-                        if (el.closest('#a11y-panel')) return;
-                        var label;
-                        if (el.id) label = container.querySelector('label[for="' + el.id + '"]');
-                        if (!label && !el.closest('label') && !el.getAttribute('aria-label') && !el.getAttribute('aria-labelledby')) {
-                            logIssue({
-                                violation: 'Form control missing label',
-                                snippet: el.outerHTML.slice(0, 120),
-                                wcag: '1.3.1 Info and Relationships',
-                                fix: 'Add a visible <label>, aria-label, or aria-labelledby'
-                            }, el);
-                        }
-                        if (label && /\*/.test(label.innerText) && !el.required && el.getAttribute('aria-required') !== 'true') {
-                            logIssue({
-                                violation: 'Required field (*) not marked with required attribute',
-                                snippet: el.outerHTML.slice(0, 120),
-                                wcag: '3.3.2 Labels or Instructions',
-                                fix: 'Add required or aria-required="true"'
-                            }, el);
-                        }
-                    });
-                    
-                    // Check tables
-                    container.querySelectorAll('table').forEach(function(tbl) {
-                        if (tbl.closest('#a11y-panel')) return;
-                        if (!tbl.querySelector('th')) {
-                            logIssue({
-                                violation: 'Table missing header cells (<th>)',
-                                snippet: tbl.outerHTML.slice(0, 120),
-                                wcag: '1.3.1 Info and Relationships',
-                                fix: 'Add <th> elements for headers'
-                            }, tbl);
-                        }
-                    });
-                    
-                    // Check headings
-                    container.querySelectorAll('h1, h2, h3, h4, h5, h6').forEach(function(h) {
-                        if (h.closest('#a11y-panel')) return;
-                        if (!h.innerText.trim()) {
-                            logIssue({
-                                violation: 'Empty heading',
-                                snippet: h.outerHTML.slice(0, 120),
-                                wcag: '1.3.1 Info and Relationships',
-                                fix: 'Add heading text or remove empty heading'
-                            }, h);
-                        }
-                    });
-                    
-                    // Check lists
-                    container.querySelectorAll('ul, ol').forEach(function(list) {
-                        if (list.closest('#a11y-panel')) return;
-                        if (!list.querySelector('li')) {
-                            logIssue({
-                                violation: 'List missing <li> elements',
-                                snippet: list.outerHTML.slice(0, 120),
-                                wcag: '1.3.1 Info and Relationships',
-                                fix: 'Use only <li> elements inside lists'
-                            }, list);
-                        }
-                    });
-                    
-                    // Store results globally
-                    window.a11yResults.issues = issues;
-                    
-                    // Display results
-                    setTimeout(function() {
-                        if (issues.length === 0) {
-                            output.innerHTML = '<span style="color:green;font-weight:bold">✅ No issues found on this page!</span>';
-                        } else {
-                            var html = '<div style="margin-bottom:10px;font-weight:bold;color:#ba5803">' + issues.length + ' issue(s) found:</div>';
-                            html += '<ul style="list-style:none;margin:0;padding-left:0;font-size:11px">';
-                            issues.forEach(function(issue) {
-                                html += '<li style="margin:8px 0;line-height:1.4">';
-                                html += '<button type="button" class="a11y-issue-jump" data-issue-id="' + issue.id + '" aria-label="Jump to issue ' + issue.id + '">' + issue.id + '</button>';
-                                html += '<strong>' + esc(issue.violation) + '</strong><br>';
-                                html += '<div style="font-family:monospace;background:#f0f0f0;padding:2px 4px;margin:2px 0;border-radius:2px;word-break:break-all">' + esc(issue.snippet) + '</div>';
-                                html += '<small style="color:#666">WCAG: ' + issue.wcag + '</small>';
-                                html += '</li>';
-                            });
-                            html += '</ul>';
-                            output.innerHTML = html;
-                        }
-                    }, 100);
-                };
-                
-                // Jump to issue function
-                window.jumpToIssue = function(issueId) {
-                    var element = document.querySelector('[data-a11y-issue-id="' + issueId + '"], [data-a11y-issue-ids~="' + issueId + '"]');
-                    if (element) {
-                        element.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                        // Make non-focusable elements programmatically focusable.
-                        var hadTabindex = element.hasAttribute('tabindex');
-                        var prevTabindex = element.getAttribute('tabindex');
-                        if (!hadTabindex) element.setAttribute('tabindex', '-1');
-                        if (typeof element.focus === 'function') element.focus({ preventScroll: true });
-                        element.classList.add('a11y-focus');
-                        setTimeout(function() {
-                            element.classList.remove('a11y-focus');
-                            if (!hadTabindex) element.removeAttribute('tabindex');
-                            else if (prevTabindex !== null) element.setAttribute('tabindex', prevTabindex);
-                        }, 1200);
-                    }
-                };
-                
-                // Jump to image function
-                window.jumpToImage = function(imageId) {
-                    var element = document.querySelector('[data-a11y-image-id="' + imageId + '"]');
-                    if (element) {
-                        element.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                        // Flash effect
-                        element.style.transition = 'box-shadow 0.3s';
-                        var originalOutline = element.style.outline;
-                        element.style.outline = '4px solid #ffd700';
-                        element.style.boxShadow = '0 0 0 4px #ffd700';
-                        
-                        setTimeout(function() {
-                            element.style.outline = '';
-                            element.style.boxShadow = '';
-                        }, 1500);
-                    }
-                };
 
                 // Review Images function
                 window.checkImages = function() {
                     var output = document.getElementById('a11y-output');
-                    
-                    // Clear previous
+                    var container = document.body;
+
+                    // Clear previous image highlights
                     document.querySelectorAll('.a11y-image-badge').forEach(function(e) { e.remove(); });
                     document.querySelectorAll('.a11y-image-outline').forEach(function(e) { e.classList.remove('a11y-image-outline'); });
                     document.querySelectorAll('[data-a11y-image-id]').forEach(function(e) { e.removeAttribute('data-a11y-image-id'); });
 
-                    var container = document.body;
                     var images = Array.from(container.querySelectorAll('img')).filter(function(img) {
                         return !img.closest('#a11y-panel');
                     });
-                    
+
                     if (images.length === 0) {
                         output.innerHTML = '<em>No images found on this page.</em>';
                         window.a11yResults.images = [];
                         return;
                     }
-                    
+
                     var imageData = [];
-                    var html = '<div style="font-weight:bold;margin-bottom:10px">📸 ' + images.length + ' image(s) found:</div>';
+                    var html = '<div style="font-weight:bold;margin-bottom:10px">🖼️ ' + images.length + ' image(s) found:</div>';
                     html += '<table style="width:100%;border-collapse:collapse;font-size:11px">';
                     html += '<tr style="background:#f0f0f0"><th style="padding:4px;text-align:left;border:1px solid #ddd">#</th><th style="padding:4px;text-align:left;border:1px solid #ddd">Image Source</th><th style="padding:4px;text-align:left;border:1px solid #ddd">Alt Text</th></tr>';
-                    
-                    images.forEach(function(img, index) {
-                        var id = index + 1;
-                        var alt = img.getAttribute('alt');
-                        var altClass = !img.hasAttribute('alt') ? 'color:#94343e' : (alt === '' ? 'color:ba5803' : 'color:#144B20');
-                        var altText = !img.hasAttribute('alt') ? 'Missing alt attribute' : (alt === '' ? 'Image is decorative' : esc(alt));
-                        var altStatus = !img.hasAttribute('alt') ? 'Missing alt attribute' : (alt === '' ? 'Decorative (empty alt)' : alt);
-                        
-                        // Add badge and ID
-                        img.setAttribute('data-a11y-image-id', id);
-                        img.classList.add('a11y-image-outline');
-                        
-                        if (img.getBoundingClientRect) {
+
+                    images.forEach(function(img, idx) {
+                        var id = idx + 1;
+                        img.setAttribute('data-a11y-image-id', String(id));
+
+                        // Outline image for visibility
+                        try { img.classList.add('a11y-image-outline'); } catch (e) {}
+
+                        // Place a badge near the image
+                        try {
                             var rect = img.getBoundingClientRect();
-                            // Only add badge if visible
                             if (rect.width > 0 && rect.height > 0) {
                                 var badge = document.createElement('div');
                                 badge.className = 'a11y-image-badge';
-                                badge.textContent = id;
+                                badge.textContent = String(id);
                                 badge.style.top = (window.scrollY + rect.top) + 'px';
                                 badge.style.left = (window.scrollX + rect.left) + 'px';
                                 document.body.appendChild(badge);
                             }
+                        } catch (e) {}
+
+                        var hasAlt = img.hasAttribute('alt');
+                        var altValue = hasAlt ? (img.getAttribute('alt') || '') : null;
+                        var altStatus;
+                        var altText;
+                        var altClass = '';
+
+                        if (!hasAlt) {
+                            altStatus = 'Missing alt';
+                            altText = '(missing)';
+                            altClass = 'color:#721c24;font-weight:bold;';
+                        } else if (altValue === '') {
+                            altStatus = 'Empty alt';
+                            altText = '(empty)';
+                            altClass = 'color:#856404;font-weight:bold;';
+                        } else {
+                            altStatus = 'Has alt';
+                            altText = altValue;
+                            altClass = 'color:#155724;';
                         }
 
-                        imageData.push({
-                            id: id,
-                            src: img.src || '[no src]',
-                            altStatus: altStatus
-                        });
-                        
+                        var src = img.currentSrc || img.src || '[no src]';
+                        imageData.push({ id: id, src: src, altStatus: altStatus });
+
                         html += '<tr>';
                         html += '<td style="padding:4px;border:1px solid #ddd"><button onclick="window.jumpToImage(' + id + ')" style="background:#0056b3;color:white;border:none;padding:2px 6px;border-radius:3px;cursor:pointer;font-weight:bold">' + id + '</button></td>';
-                        html += '<td style="padding:4px;border:1px solid #ddd;word-break:break-all;max-width:150px">' + esc(img.src || '[no src]') + '</td>';
-                        html += '<td style="padding:4px;border:1px solid #ddd;' + altClass + '">' + altText + '</td>';
+                        html += '<td style="padding:4px;border:1px solid #ddd;word-break:break-all;max-width:150px">' + esc(src) + '</td>';
+                        html += '<td style="padding:4px;border:1px solid #ddd;' + altClass + '">' + esc(altText) + '</td>';
                         html += '</tr>';
                     });
-                    
+
                     html += '</table>';
-                    
-                    // Store results globally
                     window.a11yResults.images = imageData;
-                    
                     output.innerHTML = html;
+                };
+
+                window.jumpToImage = function(id) {
+                    var el = document.querySelector('[data-a11y-image-id="' + id + '"]');
+                    if (!el) return;
+                    try { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
+                    try { el.classList.add('a11y-focus'); } catch (e) {}
+                    setTimeout(function() {
+                        try { el.classList.remove('a11y-focus'); } catch (e) {}
+                    }, 1200);
                 };
                 
                 // Review Headings function
@@ -1257,58 +1052,6 @@
                     
                     var timestamp = new Date().toISOString().slice(0, 10);
                     window.downloadFile(guide, 'text-simplification-guide-' + timestamp + '.txt', 'text/plain');
-                };
-                
-                // Check Broken Links function
-                window.checkBrokenLinks = function() {
-                    var output = document.getElementById('a11y-output');
-                    output.innerHTML = 'Checking for broken links...';
-                    
-                    function getLinks(el) {
-                        return Array.from(el.querySelectorAll('a[href]'))
-                            .filter(function(a) { return !a.closest('#a11y-panel'); })
-                            .map(function(a) { return a.href; })
-                            .filter(function(h) { return h.startsWith('http'); })
-                            .slice(0, 25);
-                    }
-                    
-                    var container = document.body;
-                    var links = getLinks(container);
-                    var broken = [];
-                    var checked = 0;
-                    
-                    if (links.length === 0) {
-                        output.innerHTML = 'No external links found to check.';
-                        window.a11yResults.brokenLinks = [];
-                        return;
-                    }
-                    
-                    links.forEach(function(url) {
-                        fetch(url, { method: 'HEAD', mode: 'no-cors' })
-                            .then(function(resp) {
-                                if (resp.status >= 400) broken.push(url);
-                            })
-                            .catch(function() {
-                                broken.push(url);
-                            })
-                            .finally(function() {
-                                checked++;
-                                if (checked === links.length) {
-                                    // Store results globally
-                                    window.a11yResults.brokenLinks = broken;
-                                    
-                                    var html = 'Broken links found: <b>' + broken.length + '</b> out of ' + links.length + ' checked.<br>';
-                                    if (broken.length > 0) {
-                                        html += '<details style="margin-top:8px"><summary>Show Broken Links</summary><ul style="margin:5px 0;padding-left:20px;font-size:11px">';
-                                        broken.forEach(function(h) {
-                                            html += '<li style="margin:2px 0;word-break:break-all"><a href="' + h + '" target="_blank">' + h + '</a></li>';
-                                        });
-                                        html += '</ul></details>';
-                                    }
-                                    output.innerHTML = html;
-                                }
-                            });
-                    });
                 };
                 
                 // Clear All function

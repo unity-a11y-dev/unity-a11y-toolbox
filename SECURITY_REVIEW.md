@@ -27,8 +27,6 @@ User opens the extension popup and can run these actions against the active tab:
 - **Save Issues Report**: exports discovered issues to a CSV file (downloaded locally).
 - **Clear Highlights**: removes badges/outlines previously injected.
 - **Review Images / Save Image List**: lists images and alt-text status; optionally exports CSV.
-- **Flesch‑Kincaid Grade**: extracts visible text and computes reading grade.
-- **Readability recommendations**: provides local, rule-based guidance to lower reading level (no third-party transmission).
 - **Broken Links**: checks up to 25 HTTP(S) links from the page via `HEAD` requests and reports which appear broken.
 - **Review Headings / Save Heading List**: enumerates H1–H6 text and exports CSV.
 
@@ -36,8 +34,7 @@ User opens the extension popup and can run these actions against the active tab:
 If you run the Node server, it serves `install.html`, which generates a bookmarklet. The bookmarklet injects an “A11y Toolbox” panel into the current page and provides similar checks.
 
 Notes:
-- The install page does not include an AI/LLM prompt generator. We would like to integrate with the secure version of CoPilot for this.
-- Readability guidance is rule-based and generated locally.
+- The install page does not include any AI/LLM prompt generator.
 
 ## 4) Languages / frameworks / dependencies
 ### Languages
@@ -73,7 +70,6 @@ From [manifest.json](manifest.json):
   - DOM snippets for identified issues
   - Image URLs and alt text
   - Headings text
-  - Visible page text for readability
 
 ### Persistence
 - No persistent storage usage was found (no `chrome.storage`, `localStorage`, IndexedDB).
@@ -89,11 +85,7 @@ This is the key area for security review due to the broken link checker.
 - The extension performs `fetch(url, { method: 'HEAD', mode: 'no-cors' })` against up to 25 page links to detect potential broken links.
 - The bookmarklet-based tool (from `install.html`) performs a similar `HEAD` check.
 - This generates outbound requests to the linked domains, initiated by user action.
-
-### 7.2 Readability recommendations (local-only)
-- The extension provides rule-based readability recommendations locally without sending page text off-device.
-
-### 7.3 Install page outbound links
+### 7.2 Install page outbound links
 - `install.html` contains informational links (WCAG quick reference, WebAIM, WAVE, etc.) that open in new tabs if clicked.
 - No remote JavaScript is loaded by the install page.
 
